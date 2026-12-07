@@ -87,6 +87,8 @@ researcher.as_tool(description="Research", stream=sub_stream)  # inspect sub_str
 
 Both make the worker stateful (token cost grows) and serialize calls on that stream. To *observe* without accumulating history, use parent observers instead.
 
+If a custom stream factory reuses the parent's storage, return `MemoryStream(history_source=context.stream.history)` to inherit both storage and its decoder while giving the worker a separate history ID. Copying only the storage leaves JSON Redis history without a decoder, so agent turns fail. Default and `persistent_stream()` factories already inherit the decoder.
+
 ## Failure semantics
 
 - A worker exception is returned to the parent model as the tool result `"Sub-task '<name>' failed: <error>"` (cancellation: `"... cancelled: ..."`); `TaskFailed` / `TaskCancelled` is forwarded to parent observers.

@@ -3,7 +3,7 @@ name: ag2-overview
 description: Map of AG2 (ag2 1.4) capabilities and which sibling skill to reach for. Load first when the user mentions building with AG2 (ag2) but the specific feature isn't yet clear — agents, model config, tools, MCP, delegation/subagents, memory and context assembly, middleware, observers, structured output, HITL approval, testing, evaluation, AG-UI, A2A, ACP, realtime voice, telemetry, or multi-agent networks. Also maps APIs that changed or were removed in 1.4 to their replacements.
 license: Apache-2.0
 metadata:
-  ag2_version: "1.4.0"
+  ag2_version: "1.4.1"
 ---
 
 # AG2 — capability map
@@ -33,7 +33,7 @@ Per-provider table (install + env var + config class) → `ag2-quickstart`.
 | `TaskConfig`, `Agent(tasks=...)`, `Agent.tasks`, injected `run_subtask` / `run_subtasks` | Explicit workers exposed through `worker.as_tool()`; update prompts to use the delegate tool name | `ag2-subagent-delegation` |
 | `agent.task(...)` | `Task(owner_id=..., spec=TaskSpec(...))` from `ag2.task`; use `ask(..., capability=...)` for a capability-tagged turn | `ag2-network-governance` |
 
-See the [tagged 1.4 migration guide](https://github.com/ag2ai/ag2/blob/v1.4.0/website/docs/user-guide/migrating_to_1_4.mdx) before reusing positional arguments from 1.3.
+See the [tagged 1.4 migration guide](https://github.com/ag2ai/ag2/blob/v1.4.1/website/docs/user-guide/migrating_to_1_4.mdx) before reusing positional arguments from 1.3. Upgrading from 1.4.0? Check the [1.4.1 release notes](https://github.com/ag2ai/ag2/releases/tag/v1.4.1) for the Anthropic SDK and history changes. For JSONL replay and Redis history decoders, see `ag2-knowledge-and-memory`.
 
 ## Pick the right skill
 
@@ -60,7 +60,7 @@ See the [tagged 1.4 migration guide](https://github.com/ag2ai/ag2/blob/v1.4.0/we
 | ACP — drive coding agents / serve to editors | `ag2-acp` | `ACPConfig`, `ACPAgent`, `ACPRemoteConfig` |
 | Realtime voice, STT, TTS | `ag2-live` | `LiveAgent`, `CascadeConfig`, realtime configs, transcribers, `TTSObserver` |
 
-For agent-generated cards and forms rendered by an A2UI client, see the upstream [A2UI guide](https://github.com/ag2ai/ag2/blob/v1.3.3/website/docs/user-guide/a2ui/overview.mdx). A2UI is distinct from AG-UI; `protocol_version="v1.0"` selects the stable wire format (`"version": "1.0"` in messages). For fenced JSON compatibility, see the [1.3.3 release notes](https://github.com/ag2ai/ag2/releases/tag/v1.3.3).
+For agent-generated cards and forms rendered by an A2UI client, see the upstream [A2UI guide](https://github.com/ag2ai/ag2/blob/v1.3.3/website/docs/user-guide/a2ui/overview.mdx). A2UI is distinct from AG-UI; `protocol_version="v1.0"` selects the stable wire format (`"version": "1.0"` in messages). Send only public action arguments: AG2 rejects inputs that collide with injected or framework bindings. For fenced JSON compatibility, see the [1.3.3 release notes](https://github.com/ag2ai/ag2/releases/tag/v1.3.3).
 
 ## Multi-agent networks
 

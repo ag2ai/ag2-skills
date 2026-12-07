@@ -101,6 +101,8 @@ SkillsTool("pptx", Skill("xlsx", version="latest"))   # Anthropic: pptx/xlsx/doc
 SkillsTool("openai-spreadsheets")                     # OpenAI Responses: auto-adds a hosted shell
 ```
 
+Anthropic Skills and code execution use the stable API; AG2 no longer adds their old beta headers. This does not change the beta header for Anthropic's provider-side MCP connector.
+
 Combining `SkillsTool` with `ShellTool(environment=ContainerReferenceEnvironment(...))` raises. Unrelated to local `SkillPlugin`.
 
 ### Others

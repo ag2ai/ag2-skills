@@ -89,16 +89,23 @@ Policies must be side-effect free (no stream events). Memory policies find the s
 
 `AggregationStarted` → `AggregationCompleted(strategy, usage)` | `AggregationFailed`; `CompactionStarted` → `CompactionCompleted(strategy, events_before, events_after, usage)` | `CompactionFailed`; `EventLogFailed` if the `/log/` dump raised (the reply still returns); `HaltEvent` when `AlertPolicy` sees a FATAL alert. Subscribe: `stream.where(CompactionCompleted).subscribe(cb)` with `agent.ask(..., stream=stream)`.
 
-## EventLogWriter
+## EventLogWriter and JSON history
+
+For a turn collected in a plain `MemoryStream()`:
 
 ```python
 from ag2.knowledge import EventLogWriter
+
 writer = EventLogWriter(store)
 await writer.persist(stream.id, list(await stream.history.get_events()))
-events = await writer.load(stream.id)     # unknown types come back as UnknownEvent
+records = await writer.load(stream.id)  # list[UnknownEvent], including known event types
 ```
 
-`KnowledgePlugin` does this automatically after each `ask()` unless `write_event_log=False`.
+`KnowledgePlugin` persists the log after each `ask()` unless `write_event_log=False`. For manual archival of JSON Redis history, read `await stream.history.storage.get_history(stream.id)` directly: the decoded history view may omit fields that should be archived. `UnknownEvent` retains the original `type_name` and raw `data`. Choose concrete classes from your application's schema and call `ConcreteEvent.from_dict(record.data, field_decoders=...)` when nested fields need explicit decoding. `Agent.resume()` requires a typed trajectory and rejects a raw prefix or trigger before replacing target history.
+
+With default JSON Redis storage, pass that application decoder as `decode_history=` to `RedisStream`, `MemoryStream(storage=RedisStorage(...))`, or the ACP/MCP `SessionConfig`. `Agent.ask()` and `Agent.resume()` require it. Returning `None` keeps a record raw and out of model replay; decode source `UsageEvent`s to preserve historical token totals. Remote JSON Pub/Sub still delivers `UnknownEvent` even when history is decoded; subscribe to that type and decode explicitly if needed. See the [tagged text-only Redis decoder example](https://github.com/ag2ai/ag2/blob/v1.4.1/website/docs/user-guide/advanced/stream.mdx#basic-usage).
+
+For Anthropic tool continuations, preserve the original request, completed assistant response (including signed thinking blocks), client-tool handoff if present, and tool results. Resume from the `ToolResultsEvent` batch, not a drained-input marker; A2A/AG-UI transcripts do not carry the full replay state. AG2 1.4.1 can read older Anthropic records, but older AG2 versions cannot replay new Anthropic response records, even for text-only turns. Upgrade readers before writers sharing the same log. The text-only Redis decoder does not handle `AnthropicModelResponse`. See the [tagged replay tests](https://github.com/ag2ai/ag2/blob/v1.4.1/test/config/anthropic/test_thinking_replay.py#L104-L125) for explicit `replay_blocks` and legacy-record decoding, and [Anthropic replay](https://github.com/ag2ai/ag2/blob/v1.4.1/website/docs/user-guide/model_configuration.mdx#resuming-anthropic-tool-rounds) for the continuation contract.
 
 ## Pitfalls
 

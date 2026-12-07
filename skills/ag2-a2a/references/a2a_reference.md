@@ -87,13 +87,15 @@ Server: `build_card(..., extensions=[AgentExtension(uri="urn:acme:billing:v1", r
 
 ## Reply semantics
 
-`reply.body` is the final model turn's text (artifacts in first-seen order, then a completion message). Server cancel → `A2ATaskCancelledError` with `err.task.artifacts`. HITL: a server task in `input_required` calls the client agent's `hitl_hook` (cap with `input_required_timeout`).
+`reply.body` is the final model turn's text (artifacts in first-seen order, then a completion message). Server cancel → `A2ATaskCancelledError` with `err.task.artifacts`. HITL: a server task in `input_required` calls the client agent's `hitl_hook` (cap with `input_required_timeout`). If consuming streamed artifacts yourself, honor `append=False`: a rewritten final answer can replace the existing text for that artifact ID, including before a client-tool handoff.
 
 ## Errors (`ag2.a2a.errors`)
 
 `A2AError`, `A2ATaskTerminalError`, `A2ATaskCancelledError`, `A2AReconnectError`, `A2AInvalidCardError`, `A2AIncompatibleProtocolVersionError`, `A2AClientToolsNotSupportedError`, `A2AExtensionNotSupportedError`, `A2ACardSignatureError`, `A2AStaleCardSignatureError` (you passed a pre-signed `card=` and the server had to flip capability flags — use `card_signer=` instead).
 
 ## Events
+
+A client-tool error remains a `ToolErrorEvent` even when its error message is empty. Detect errors by event type, not message truthiness.
 
 `ag2.a2a.events`: `A2ATaskSnapshot`, `A2ATaskStatusUpdate`, `A2ATaskArtifactUpdate`, `A2ATextArtifact`, `A2AToolCallArtifact`, `A2AMessage` appear on the client agent's stream.
 

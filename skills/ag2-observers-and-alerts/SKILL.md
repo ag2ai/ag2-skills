@@ -3,7 +3,7 @@ name: ag2-observers-and-alerts
 description: "Monitor an AG2 agent's stream — log events, detect repeated tool calls, track token spend (including sub-agents), build trigger-driven observers, route alerts to the model, and halt on FATAL alerts. Covers `@observer(...)` (stateless), `BaseObserver` (stateful, `process()`, `timeout=`), built-ins `TokenMonitor` and `LoopDetector`, `Watch` primitives (`EventWatch`, `CadenceWatch`, `DelayWatch`, `IntervalWatch`, `CronWatch`, `AllOf`, `AnyOf`, `Sequence`), `ObserverAlert` + `Severity` (INFO/WARNING/CRITICAL/FATAL), `AlertPolicy` wired via `Middleware(AssemblerMiddleware, policies=[...])` + `Middleware(HaltCheckMiddleware)`, `HaltEvent`, and escalating CRITICAL to a halt. Use for observability, runtime safety guards, budget alerts, batch/time-based reactive logic. Sub-agent event trees (`ChildEvent`): `ag2-subagent-delegation`; traces: `ag2-telemetry`; blocking a tool before it runs: `ag2-hitl` / `ag2-middleware`."
 license: Apache-2.0
 metadata:
-  ag2_version: "1.4.0"
+  ag2_version: "1.4.1"
 ---
 
 # Observers, watches, and alerts
@@ -36,6 +36,10 @@ agent = Agent("assistant", config=OpenAIResponsesConfig(model="gpt-4.1-mini"), o
 
 Also `@agent.observer(...)` and per-call `agent.ask(..., observers=[...])`. Conditions: a type, `A | B`, a tuple `(A, B)`, field filters (`ToolCallEvent.name == "search"`), negation `~A`. Callbacks support DI (`Context`, `Variable`, `Inject`, `Depends`); options `interrupt=True`, `sync_to_thread=False`, `timeout=5.0`. A root agent's observers also receive descendants' events (as `ChildEvent`, or `UsageEvent` / task lifecycle as themselves) — see `ag2-subagent-delegation`.
 
+## Provider response events in 1.4.1
+
+DashScope emits `ModelMessageChunk` per text block in list-shaped non-streaming replies; Bedrock still emits one joined `ModelMessage` in non-streaming mode. Both preserve text boundaries for replay in `MultipartModelMessage` (from `ag2.events`). Read `ModelResponse.content` for joined text or `.message.parts` when the message is multipart and you need the original blocks. OpenAI Chat Completions streaming no longer places empty tool calls in the response when an index is skipped.
+
 ## Built-in stateful observers
 
 ```python
@@ -48,7 +52,7 @@ print(monitor.total_tokens)   # cumulative across turns until monitor.reset()
 ```
 
 - **`TokenMonitor`** — sums `UsageEvent`s (model calls, sub-agents, compaction). One `WARNING` at `warn_threshold`, one **`CRITICAL`** at `alert_threshold` (if both are crossed at once only CRITICAL is emitted). Counts the larger of provider total and input plus output. In 1.3.2, input includes cache reads/writes; Gemini Live output includes thinking. Recheck thresholds for cached Anthropic, Bedrock and ACP turns and Gemini Live thinking turns. This measures tokens processed, not cost; use `reply.usage()` with a price catalog for billing estimates.
-- **`LoopDetector`** — `WARNING` when `repeat_threshold` consecutive identical calls (name + arguments) occur, tracked per worker.
+- **`LoopDetector`** — `WARNING` when `repeat_threshold` consecutive identical calls (name + arguments) occur, tracked per subtask (or at the root). The warning message names the subtask ID and agent so separate subtasks' warnings are delivered separately.
 
 ## Custom `BaseObserver`
 
@@ -104,6 +108,8 @@ agent = Agent(
 |---|---|
 | `INFO`, `WARNING`, `CRITICAL` | added to the system prompt once (dedup on source+severity+message). **No halt.** |
 | `FATAL` | `HaltEvent` emitted; the next model call in **this turn** returns `HALTED: FATAL: <message>` instead of calling the provider |
+
+Vary `message` when separate warnings should each reach the model; changing `ObserverAlert.data` alone does not affect deduplication.
 
 Halting is turn-scoped and only stops *model calls*: a tool call already dispatched still runs, and the next `ask()` starts fresh. To block a tool before it runs, use tool middleware / `approval_required()` (`ag2-hitl`).
 

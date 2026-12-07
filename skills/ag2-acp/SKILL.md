@@ -3,7 +3,7 @@ name: ag2-acp
 description: "Agent Client Protocol (ACP) in both directions. CLIENT: drive CLI coding agents (Claude Code, Codex, OpenCode, Kilo Code) as AG2 Agents via `ClaudeCodeConfig`/`CodexConfig`/`OpenCodeConfig`/`KiloCodeConfig`/`ACPConfig`; structured `ACPPermissionRequest` approvals; or drive a remote agent via `ACPRemoteConfig(url=, headers=)`; stream thinking/tool calls/plans (`ACPPlan`, `ACPElicitation`), gate with `permission_policy` and `elicitation_policy`, expose AG2 tools to the CLI agent over MCP (`expose_tools`), `model=` selection, trimmed `env`, `turn_timeout`, `async with config`. SERVER: `ACPAgent(agent).run_stdio()` serves an AG2 agent to ACP clients/editors (Zed, JetBrains, VS Code, Neovim) with `SessionConfig`, `StaticTokenAuth`/`AuthProvider`, `PromptContent`, `hitl_hook`, `session/load`. Testing: `ag2.acp.testing.fake_acp_config`/`fake_remote_acp_config`/`connect`. For serving over MCP see `ag2-mcp`; A2A `ag2-a2a`; web UIs `ag2-ag-ui`; approvals `ag2-hitl`."
 license: Apache-2.0
 metadata:
-  ag2_version: "1.4.0"
+  ag2_version: "1.4.1"
 ---
 
 # ACP: drive CLI coding agents, or serve your agent to editors
@@ -14,11 +14,11 @@ metadata:
 | Make your AG2 agent usable from Zed / JetBrains / VS Code / any ACP client | ACP **Agent** | `ACPAgent(agent).run_stdio()` |
 
 ```bash
-pip install "ag2[acp]==1.4.0"
+pip install "ag2[acp]==1.4.1"
 # For ACPRemoteConfig (HTTP / WebSocket), also install "agent-client-protocol[http]>=1.1.0,<2".
 ```
 
-AG2 1.4.0 requires `agent-client-protocol>=1.1.0,<2`; drop the old 1.0.0 pin.
+The `ag2[acp]` extra requires `agent-client-protocol>=1.1.0,<2`; drop the old 1.0.0 pin.
 
 ## When to use
 
@@ -120,12 +120,12 @@ if __name__ == "__main__":
 
 Zed `settings.json`: `{"agent_servers": {"workie": {"type": "custom", "command": "/abs/.venv/bin/python", "args": ["/abs/serve_stdio.py"], "env": {"OPENAI_API_KEY": "sk-..."}}}}` — use the venv interpreter by absolute path.
 
-`ACPAgent(agent, *, name, version, title, sessions=SessionConfig(max_sessions=1024, ttl=None, storage=None, max_queued=8, max_concurrent_turns=8, max_active_prompts=64, retain_history=False), auth=StaticTokenAuth("secret") | AuthProvider, prompt_content=PromptContent(image=True, audio=False, embedded_context=True), stream_thoughts=False, accept_system_prompt=False, hitl_hook=..., on_session=...)`.
+`ACPAgent(agent, *, name, version, title, sessions=SessionConfig(max_sessions=1024, ttl=None, storage=None, max_queued=8, max_concurrent_turns=8, max_active_prompts=64, retain_history=False, decode_history=None), auth=StaticTokenAuth("secret") | AuthProvider, prompt_content=PromptContent(image=True, audio=False, embedded_context=True), stream_thoughts=False, accept_system_prompt=False, hitl_hook=..., on_session=...)`.
 
 - Opt in with `accept_system_prompt=True` only for trusted clients. Clients can supply text-only instructions in `append` mode on `session/new`; loading an idle session with a new append prompt replaces the previous client instructions, not the agent's own instructions. The wire mode `override` is refused.
 
 - Each `session/new` = isolated history + variables, but **not tenant isolation** (same tools/deps). One tenant per process.
-- `session/cancel` → prompt returns `stop_reason="cancelled"`. `session/load` replays history (durable with `SessionConfig(storage=RedisStorage(...), retain_history=True)`) over stdio, WebSocket and HTTP/SSE; session id is the credential.
+- `session/cancel` → prompt returns `stop_reason="cancelled"`. `session/load` replays history over stdio, WebSocket and HTTP/SSE; session id is the credential. For durable history with default JSON Redis storage, set `SessionConfig(storage=RedisStorage(...), retain_history=True, decode_history=decode_agent_history)`, where `decode_agent_history` is your application's [history decoder](https://github.com/ag2ai/ag2/blob/v1.4.1/website/docs/user-guide/advanced/stream.mdx#basic-usage).
 - `context.input()` / `approval_required()` in a served turn need `ACPAgent(hitl_hook=...)` (the agent's own hook is ignored); otherwise the turn fails with `HumanInputUnsupportedError`.
 - Auth gates sessions until `authenticate(method_id="token", token=...)`; it authenticates a connection, not a principal. Custom `AuthProvider`s use terminal or agent methods; `AuthMethod` no longer includes the env-var method.
 
@@ -138,4 +138,4 @@ Zed `settings.json`: `{"agent_servers": {"workie": {"type": "custom", "command":
 
 - `scripts/test_snippets.py` — in-process tests: scripted CLI agent, served agent, auth gate, host `hitl_hook` (no keys).
 - `scripts/serve_stdio.py` + `scripts/drive_served_agent.py` — real round trip: AG2 `ACPConfig` drives an AG2 `ACPAgent` subprocess (needs `OPENAI_API_KEY`).
-- Tagged upstream docs: [ACP client](https://github.com/ag2ai/ag2/blob/v1.4.0/website/docs/user-guide/acp/client.mdx), [ACP server](https://github.com/ag2ai/ag2/blob/v1.4.0/website/docs/user-guide/acp/server.mdx); example `examples/acp/server_stdio.py`.
+- Tagged upstream docs: [ACP client](https://github.com/ag2ai/ag2/blob/v1.4.0/website/docs/user-guide/acp/client.mdx), [ACP server](https://github.com/ag2ai/ag2/blob/v1.4.1/website/docs/user-guide/acp/server.mdx); example `examples/acp/server_stdio.py`.

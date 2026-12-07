@@ -3,7 +3,7 @@ name: ag2-knowledge-and-memory
 description: "Persist agent memory across runs, shape per-turn LLM context, cap history in AG2. Covers `KnowledgePlugin` (`plugins=[KnowledgePlugin(store, expose_tool=, aggregate=, compact=, ...)]`), stores `MemoryKnowledgeStore`, `SqliteKnowledgeStore`, `DiskKnowledgeStore` (needs watchdog), `RedisKnowledgeStore` (ag2[redis]), `LockedKnowledgeStore`; assembly policies via `Middleware(AssemblerMiddleware, policies=[...])` (`WorkingMemoryPolicy`, `EpisodicMemoryPolicy`, `ConversationPolicy`, `SlidingWindowPolicy`, `TokenBudgetPolicy`, `AlertPolicy` + `HaltCheckMiddleware`); aggregation (`WorkingMemoryAggregate`, `ConversationSummaryAggregate`, `AggregateTrigger`); compaction (`TailWindowCompact`, `SummarizeCompact`, `CompactTrigger`); `EventLogWriter`; `AggregationCompleted`/`CompactionCompleted`/`*Failed` events. Use for remembering between conversations, long histories, or prompt assembly; migrates removed `knowledge=`/`assembly=`. See `ag2-middleware`, `ag2-observers-and-alerts`."
 license: Apache-2.0
 metadata:
-  ag2_version: "1.4.0"
+  ag2_version: "1.4.1"
 ---
 
 # Knowledge, memory, and context assembly
@@ -87,11 +87,13 @@ All methods are async: `read`, `write`, `list`, `delete`, `exists`, `append` (re
 
 Register via `middleware=[Middleware(AssemblerMiddleware, policies=[...]), Middleware(HaltCheckMiddleware)]`. **Injection before reduction**: `WorkingMemoryPolicy`, `EpisodicMemoryPolicy(max_episodes=5)`, `AlertPolicy()` → `ConversationPolicy()`, `SlidingWindowPolicy(max_events=N, transparent=False)`, `TokenBudgetPolicy(max_tokens=N, chars_per_token=4)`. Add `Middleware(HaltCheckMiddleware)` right after the assembler when using `AlertPolicy` so FATAL alerts stop the call. `AssemblerMiddleware.validate_order(policies)` returns warnings for bad orderings. Window limits are *targets*: orphaned tool results are dropped, so the sent window can be smaller (or larger) than asked.
 
+`TokenBudgetPolicy` estimates from full message and tool content, not truncated `repr`s: text uses `len(text) // chars_per_token` per piece, and non-text uses fixed modality estimates. `chars_per_token` must be positive. Treat the budget as a safety net, not exact provider token accounting.
+
 ## Migration (deprecated in 1.3, removed in 1.4)
 
 Move `KnowledgeConfig` settings directly to `plugins=[KnowledgePlugin(store, ...)]`. `KnowledgeConfig` is still importable, but `Agent` rejects `knowledge=`. The plugin supplies a default store: overrides via `Agent(..., dependencies=...)` or `ask(..., dependencies=...)` take precedence. For removed `assembly=`, use the middleware recipe above.
 
 ## Reference
 
-- `references/details.md` — full wiring example, aggregation/compaction strategies, custom policies/strategies, lifecycle events, `EventLogWriter`, pitfalls.
+- `references/details.md` — full wiring example, aggregation/compaction strategies, custom policies/strategies, lifecycle events, `EventLogWriter`, JSON history decoding before replay, pitfalls.
 - Upstream: `website/docs/user-guide/agent_harness.mdx`, `advanced/knowledge_store.mdx`, `advanced/assembly.mdx`, `advanced/aggregation.mdx`, `advanced/compaction.mdx`; ADR `docs/adr/0033-knowledge-is-a-plugin-with-scoped-maintenance.md`.

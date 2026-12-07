@@ -1,4 +1,4 @@
-# ag2.mcp serving reference (AG2 1.3.1, mcp SDK 2.x)
+# ag2.mcp serving reference (mcp SDK 2.x)
 
 For runnable examples see `../scripts/test_snippets.py` and `../scripts/serve_and_consume.py`.
 
@@ -28,7 +28,7 @@ Escape hatch: `server.server` is the low-level `mcp` `Server`.
 
 ## `SessionConfig` and `TransportConfig`
 
-`SessionConfig(max_sessions=1024, ttl=None, storage=None)` — LRU cap on remembered **conversations** (a conversation with a turn in flight is never evicted), idle expiry seconds, `ag2` `Storage` for history (e.g. `ag2.streams.RedisStorage("redis://...")`). The name→history registry is per process even with shared storage: pin callers to one replica.
+`SessionConfig(max_sessions=1024, ttl=None, storage=None, decode_history=None)` — LRU cap on remembered **conversations** (a conversation with a turn in flight is never evicted), idle expiry seconds, `ag2` `Storage` for history (e.g. `ag2.streams.RedisStorage("redis://...")`), and an application [history decoder](https://github.com/ag2ai/ag2/blob/v1.4.1/website/docs/user-guide/advanced/stream.mdx#basic-usage) required with default JSON Redis storage. The name→history registry is per process even with shared storage: pin callers to one replica.
 
 `TransportConfig` (all keyword):
 
@@ -91,6 +91,7 @@ async def whoami(ctx: MCPRequestContext) -> str:   # live mcp ServerRequestConte
 - Return types: `str`, `ContentBlock`(s), mapping (→ `structuredContent`, no schema), pydantic model / dataclass (→ `outputSchema` + `structuredContent`, text from `__str__`), or `mcp.types.CallToolResult`. Anything else (e.g. `int`) → `TypeError` at call time.
 - A resolver may return `Elicit(message, Model)`, `Sample(messages, max_tokens=...)` or `ListRoots()` (the last two use MCP sampling/roots, deprecated by MCP revision 2026-07-28 — prefer `Elicit` or tool arguments); the body runs once all are satisfied; the resolver re-runs each round (make it idempotent). Resolvers ask regardless of `elicitation_policy`.
 - `Variable`, `Depends`/`Inject` and `AskContext.dependencies` resolve inside `@mcp_tool`, resource readers and app content providers.
+- Keep caller inputs distinct from framework bindings, injected parameters and `Resolve` outputs. Decorated MCP tools reject such collisions. In application code, use `await tool.call(arguments, request_context)` for MCP resolution and result formatting; `.handler` expects already-resolved arguments.
 
 ## Prompts and resources
 
