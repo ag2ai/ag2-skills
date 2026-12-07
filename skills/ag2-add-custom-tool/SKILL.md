@@ -3,7 +3,7 @@ name: ag2-add-custom-tool
 description: Add a custom Python tool to an AG2 `Agent` using the `@tool` decorator. Use when the user wants to give an Agent a new capability backed by Python code (API calls, DB queries, computations, file ops) or needs tools to share state. Covers sync and async tools, `@tool(timeout=...)`, parameter typing, Pydantic `Field` schema customisation, returning typed `Input` / `ToolResult` (text / data / images / binary), `final=True` early-exit, dependency injection via `Context` / `Inject` / `Variable` / `Depends`, and conversation variables (`ask(variables=...)`, reading results back from `reply.context.variables`, `ScopedValue` / `Scope` / `ScopeError` for subagents). For built-in tools see `ag2-use-builtin-tools`; delegation `ag2-subagent-delegation`; approval gates `ag2-hitl`; testing `ag2-testing`.
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.1"
+  ag2_version: "1.3.2"
 ---
 
 # Add a custom Python tool
@@ -83,7 +83,7 @@ def analyze_product(product_id: str) -> ToolResult:
 
 Raw bytes: `BinaryInput(data, media_type="application/pdf")`.
 
-**End the turn early:** `return ToolResult("Ticket 42 was escalated.", final=True)` — the text becomes `reply.body` with no extra LLM round-trip. A final result must hold exactly one part (`TextInput` or `DataInput`).
+**End the turn early:** `return ToolResult("Ticket 42 was escalated.", final=True)` — the text becomes `reply.body` with no extra LLM round-trip. A final result must hold exactly one part (`TextInput` or `DataInput`). In 1.3.2, input queued during a final tool result or a client-tool handoff waits for the next turn on that stream; it cannot trigger another model call in the current turn.
 
 ## Dependency injection & shared state
 

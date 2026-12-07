@@ -135,6 +135,8 @@ Tools: `read_file`, `write_file` (creates parent dirs), `update_file` (replace f
 | `GlasserToolkit(api_key=, limit=)` (paid per call) | `ag2.extensions.tools.search` | none (httpx) | pass `api_key` (not read from env) | `.web_search()`, `.company_profile()`, `.find_people()`, `.keyword_overview()`, `.social_search()`, `.stock_quote()` |
 | `XquikSearchToolkit(api_key=)` | `ag2.extensions.tools.search` | none | required | `.search()` — X/Twitter posts |
 
+Perplexity `.search()` uses its raw Search API. `.answer()` still sends synchronous Sonar-style requests, but Perplexity is migrating them to the Agent API. Test any Sonar-specific options and result fields you rely on (e.g. `search_mode="academic"` or `return_related_questions`); they may not carry over. See the [Perplexity migration guide](https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/how-to).
+
 Passing a toolkit registers all its tools; call a factory to register one tool with per-call options (factories also accept `name=`, `description=`, `middleware=`). Toolkits combine with `left | right` (right wins on name clash).
 
 ### Local skills — `SkillPlugin` / `SkillsToolkit` / `SkillSearchToolkit`

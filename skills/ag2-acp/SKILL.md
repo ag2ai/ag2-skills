@@ -3,7 +3,7 @@ name: ag2-acp
 description: "Agent Client Protocol (ACP) in both directions. CLIENT: drive CLI coding agents (Claude Code, Codex, OpenCode, Kilo Code) as AG2 Agents via `ClaudeCodeConfig`/`CodexConfig`/`OpenCodeConfig`/`KiloCodeConfig`/`ACPConfig`, or a remote agent via `ACPRemoteConfig(url=, headers=)`; stream thinking/tool calls/plans (`ACPPlan`, `ACPElicitation`), gate with `permission_policy` and `elicitation_policy`, expose AG2 tools to the CLI agent over MCP (`expose_tools`), `model=` selection, trimmed `env`, `turn_timeout`, `async with config`. SERVER: `ACPAgent(agent).run_stdio()` serves an AG2 agent to ACP clients/editors (Zed, JetBrains, VS Code, Neovim) with `SessionConfig`, `StaticTokenAuth`/`AuthProvider`, `PromptContent`, `hitl_hook`, `session/load`. Testing: `ag2.acp.testing.fake_acp_config`/`fake_remote_acp_config`/`connect`. For serving over MCP see `ag2-mcp`; A2A `ag2-a2a`; web UIs `ag2-ag-ui`; approvals `ag2-hitl`."
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.1"
+  ag2_version: "1.3.2"
 ---
 
 # ACP: drive CLI coding agents, or serve your agent to editors
@@ -14,9 +14,11 @@ metadata:
 | Make your AG2 agent usable from Zed / JetBrains / VS Code / any ACP client | ACP **Agent** | `ACPAgent(agent).run_stdio()` |
 
 ```bash
-pip install "ag2[acp]"                                   # agent-client-protocol 0.12 (+ mcp)
-pip install "agent-client-protocol[http]"                # only for ACPRemoteConfig (HTTP / WebSocket)
+pip install "ag2[acp]==1.3.2" "agent-client-protocol==1.0.0"
+# For ACPRemoteConfig (HTTP / WebSocket), use "agent-client-protocol[http]==1.0.0".
 ```
+
+AG2 1.3.2 declares `agent-client-protocol>=1.0.0,<2`; 0.12.x is unsupported. Pin 1.0.0 (the release lock): the AG2 1.3.2 bridge fails to import with SDK 1.1.0 (missing `acp.schema.ConnectMcpResponse`).
 
 ## When to use
 
@@ -63,7 +65,8 @@ async with ClaudeCodeConfig(
 - `tools=[...]` are now **exposed** to the CLI agent through an in-process loopback MCP gateway (`expose_tools=True` default). Provider builtins (`WebSearchTool`, …) → `UnsupportedToolError`; set `expose_tools=False` for the old behaviour. Agent must support HTTP MCP, else `MCPCapabilityError`.
 - `permission_policy="ask"` / `elicitation_policy="ask"` with no `hitl_hook` → requests are denied/cancelled; use `"auto"`/`"decline"` for unattended runs.
 - Images/documents: `agent.ask("What's wrong here?", ImageInput(path="shot.png"))` — sent if the agent advertises the capability, else a `[image]` placeholder.
-- Always `async with config` or `await config.aclose()` — sessions outlive `agent.run()` and are never reclaimed implicitly.
+- `cwd` and each `additional_directories` entry are resolved to absolute paths at session start.
+- Sessions outlive `agent.run()` so `reply.ask()` can continue them. Scripts can rely on event-loop shutdown; in long-lived processes use `async with config` or `await config.aclose()` to release sessions and tool gateways promptly.
 
 Observe live work by subscribing before awaiting:
 
@@ -77,7 +80,9 @@ async with agent.run("Add a healthcheck endpoint") as run:
     reply = await run.result()
 ```
 
-ACP update → AG2 event: message → `ModelMessageChunk`/`ModelResponse`; thinking → `ModelReasoning`; tool call/result → `BuiltinToolCallEvent`/`BuiltinToolResultEvent` (`.name`, `.arguments` JSON string); plan → `ACPPlan` (`.entries[].content/.status`); `ACPModeChange`, `ACPAvailableCommands`, `ACPElicitation`.
+ACP message chunks stream as `ModelMessageChunk`. Chunks with the same consecutive message ID form one message. Completed messages each emit a `ModelMessage`. `ModelResponse.message` also carries the final message, so don't render both events as separate messages. `reply.body` is only the final message text. Bridge consumers: use `BridgeState.turn_messages` rather than `turn_text`.
+
+Thoughts → `ModelReasoning`; calls/results → `BuiltinToolCallEvent` / `BuiltinToolResultEvent` (structured results preserved); plan → `ACPPlan`; also `ACPModeChange`, `ACPAvailableCommands`, `ACPElicitation`. Text/blob resources and resource links are preserved. `PermissionPolicy` is exported from `ag2.acp`.
 
 ### Remote agent (HTTP / WebSocket)
 
@@ -110,14 +115,14 @@ Zed `settings.json`: `{"agent_servers": {"workie": {"type": "custom", "command":
 `ACPAgent(agent, *, name, version, title, sessions=SessionConfig(max_sessions=1024, ttl=None, storage=None, max_queued=8, max_concurrent_turns=8, max_active_prompts=64, retain_history=False), auth=StaticTokenAuth("secret") | AuthProvider, prompt_content=PromptContent(image=True, audio=False, embedded_context=True), stream_thoughts=False, hitl_hook=..., on_session=...)`.
 
 - Each `session/new` = isolated history + variables, but **not tenant isolation** (same tools/deps). One tenant per process.
-- `session/cancel` → prompt returns `stop_reason="cancelled"`. `session/load` replays history (durable with `SessionConfig(storage=RedisStorage(...), retain_history=True)`); session id is the credential.
+- `session/cancel` → prompt returns `stop_reason="cancelled"`. `session/load` replays history (durable with `SessionConfig(storage=RedisStorage(...), retain_history=True)`) over stdio, WebSocket and HTTP/SSE; session id is the credential.
 - `context.input()` / `approval_required()` in a served turn need `ACPAgent(hitl_hook=...)` (the agent's own hook is ignored); otherwise the turn fails with `HumanInputUnsupportedError`.
-- Auth gates sessions until `authenticate(method_id="token", token=...)`; it authenticates a connection, not a principal.
+- Auth gates sessions until `authenticate(method_id="token", token=...)`; it authenticates a connection, not a principal. Custom `AuthProvider`s use terminal or agent methods; `AuthMethod` no longer includes the env-var method.
 
 ## Testing (no subprocess, no keys)
 
 - Client side: `fake_acp_config(ACPTurn(updates=[schema.AgentMessageChunk(...)]), permission_policy="auto")` / `fake_remote_acp_config(..., url=...)`; `ACPTurn(hang=True)` exercises `turn_timeout`.
-- Server side: `async with ag2.acp.testing.connect(ACPAgent(agent)) as (client, recorder):` then `client.new_session(cwd=".")`, `client.prompt(session_id=..., prompt=[acp.text_block("hi")])`, `recorder.updates_for(session_id)`. It may log `Task was destroyed but it is pending` / `Send loop failed` at teardown — SDK noise, results are valid.
+- Server side: `async with ag2.acp.testing.connect(ACPAgent(agent)) as (client, recorder):` then `client.new_session(cwd=".")`, `client.prompt(session_id=..., prompt=[schema.TextContentBlock(type="text", text="hi")])` (from `acp import schema`), then inspect `recorder.updates_for(session_id)`. With SDK 1.0.0, this in-process helper can still log pending-task / send-loop errors during teardown; this is separate from subprocess shutdown.
 
 ## Reference
 

@@ -1,9 +1,9 @@
 ---
 name: ag2-multimodal-input
-description: Send images, audio, video, or documents into an AG2 `Agent` alongside text. Pass `ImageInput`, `AudioInput`, `VideoInput`, or `DocumentInput` as positional args to `agent.ask(...)`. Use when the user wants the agent to process non-text input — describe a photo, transcribe audio, summarise a PDF, analyse a video. Covers the per-provider support matrix (OpenAI Responses / Completions, Gemini, Anthropic, xAI, Mistral, Bedrock), the four ways to source data (URL / path / bytes / file_id), `BinaryInput(..., vendor_metadata=...)` for Gemini media-resolution / video clipping, OpenAI image detail and Anthropic prompt caching, Gemini YouTube URLs, and `FilesAPI` for upload lifecycle. For tools that return images see `ag2-add-custom-tool`; basic agent setup `ag2-quickstart`.
+description: Send images, audio, video, or documents into an AG2 `Agent` alongside text. Pass `ImageInput`, `AudioInput`, `VideoInput`, or `DocumentInput` as positional args to `agent.ask(...)`. Use when the user wants the agent to process non-text input — describe a photo, transcribe audio, summarise a PDF, analyse a video. Covers the per-provider support matrix (OpenAI Responses / Completions, Gemini, Anthropic, xAI, Mistral, Bedrock), the four ways to source data (URL / path / bytes / file_id), `vendor_metadata` on binary inputs for Gemini media-resolution / video clipping, OpenAI image detail and Anthropic prompt caching, Gemini YouTube URLs, and `FilesAPI` for upload lifecycle. For tools that return images see `ag2-add-custom-tool`; basic agent setup `ag2-quickstart`.
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.1"
+  ag2_version: "1.3.2"
 ---
 
 # Multimodal inputs
@@ -82,27 +82,26 @@ Unsupported combinations raise `UnsupportedInputError` with a clear message.
 
 ## Provider-specific `vendor_metadata`
 
-The `ImageInput` / `VideoInput` / `DocumentInput` / `AudioInput` factories do **not** accept `vendor_metadata`. Build a `BinaryInput` directly (provider hints are only applied to binary inputs):
+Provider hints apply to binary inputs. Build one with a factory using `path=` or `data=`, then update keys on its `vendor_metadata` dict rather than replacing it (`path=` stores the filename there):
 
 ```python
-from ag2.events import BinaryInput, BinaryType
-
-raw = open("photo.png", "rb").read()
+from ag2.events import DocumentInput, ImageInput, VideoInput
 
 # Gemini — token/cost trade-off (str, or {"level": ...} / {"num_tokens": ...}, never both)
-BinaryInput(raw, media_type="image/png", kind=BinaryType.IMAGE,
-            vendor_metadata={"media_resolution": "MEDIA_RESOLUTION_LOW"})
+photo = ImageInput(path="photo.png")
+photo.vendor_metadata["media_resolution"] = "MEDIA_RESOLUTION_LOW"
 
 # Gemini — clip a local video and sample at 0.5 fps
-BinaryInput(open("lecture.mp4", "rb").read(), media_type="video/mp4", kind=BinaryType.VIDEO,
-            vendor_metadata={"video_metadata": {"start_offset": "60s", "end_offset": "120s", "fps": 0.5}})
+video = VideoInput(path="lecture.mp4")
+video.vendor_metadata["video_metadata"] = {"start_offset": "60s", "end_offset": "120s", "fps": 0.5}
 
 # OpenAI / Mistral / xAI — image detail: "low" | "high" | "auto"
-BinaryInput(raw, media_type="image/png", kind=BinaryType.IMAGE, vendor_metadata={"detail": "low"})
+image = ImageInput(path="photo.png")
+image.vendor_metadata["detail"] = "low"
 
 # Anthropic — prompt-cache a large attachment across turns
-BinaryInput(open("report.pdf", "rb").read(), media_type="application/pdf", kind=BinaryType.DOCUMENT,
-            vendor_metadata={"cache_control": {"type": "ephemeral"}})
+document = DocumentInput(path="report.pdf")
+document.vendor_metadata["cache_control"] = {"type": "ephemeral"}
 ```
 
 **Gemini YouTube:** `VideoInput("https://www.youtube.com/watch?v=...")` works directly (URL inputs carry no clipping metadata).
@@ -140,7 +139,7 @@ await files.delete(uploaded.file_id)
 ## Common pitfalls
 
 - **Unsupported provider/input combo** — raises `UnsupportedInputError` (e.g. audio on `OpenAIResponsesConfig`). Check the matrix; Gemini is broadest.
-- **`vendor_metadata=` on a factory** — `TypeError`; use `BinaryInput(..., kind=BinaryType.X, vendor_metadata=...)`.
+- **`vendor_metadata=` on a factory** — `TypeError`; set keys on the returned binary input instead (see above).
 - **`files.upload(data=...)` without `filename=`** — `ValueError`.
 - **More than one source to a factory** — not an error; priority is `url` > `file_id` > `path` > `data`. Zero sources raises `ValueError`.
 - **`path=` with an unknown extension** — pass `media_type=` (it overrides the extension).
