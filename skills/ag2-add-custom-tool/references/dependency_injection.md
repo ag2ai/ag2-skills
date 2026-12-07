@@ -11,7 +11,7 @@ Four annotations let a tool pull values from execution context without exposing 
 | `Variable(real_name="", default=..., default_factory=...)` | Serializable state (session id, flags, progress, lists) | `context.variables` mapping | Per invocation (mutations persist within the conversation; caller's dict is copied) |
 | `Depends(callable, use_cache=True)` | Computed-on-demand dependency, side-execution, yield-based teardown | Calls `callable` at execution time | Per call (cached within the same call by default) |
 
-Resolution annotations do **not** appear in the LLM-facing tool schema.
+Resolution annotations do **not** appear in the LLM-facing tool schema. Keep public input names distinct from framework and injected parameter names, including names bound by nested dependencies. AG2 rejects these collisions rather than accepting caller-supplied values for injected parameters.
 
 ## `Context` — direct access
 

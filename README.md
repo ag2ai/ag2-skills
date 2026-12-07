@@ -6,7 +6,7 @@ Skills follow the [Agent Skills](https://agentskills.io/) format.
 
 ## Compatibility
 
-These skills document the **AG2 API** (the `ag2` namespace) only — not [AG2 Classic](https://github.com/ag2ai/ag2) (the `autogen` namespace). They are verified against a specific upstream AG2 commit, pinned in [`COMPATIBILITY.json`](COMPATIBILITY.json) (currently **ag2 1.4.0**). `OpenAIConfig` now uses the Responses API; use `OpenAICompletionsConfig` for Chat Completions. `ag2-overview` maps the removed Agent APIs and Anthropic sampling options to their replacements. See the [AG2 1.4 migration guide](https://github.com/ag2ai/ag2/blob/v1.4.0/website/docs/user-guide/migrating_to_1_4.mdx).
+These skills document the **AG2 API** (the `ag2` namespace) only — not [AG2 Classic](https://github.com/ag2ai/ag2) (the `autogen` namespace). They are verified against a specific upstream AG2 commit, pinned in [`COMPATIBILITY.json`](COMPATIBILITY.json) (currently **ag2 1.4.1**). `OpenAIConfig` now uses the Responses API; use `OpenAICompletionsConfig` for Chat Completions. `ag2-overview` maps the removed Agent APIs and Anthropic sampling options to their replacements. See the [AG2 1.4 migration guide](https://github.com/ag2ai/ag2/blob/v1.4.1/website/docs/user-guide/migrating_to_1_4.mdx).
 
 Each `SKILL.md` records the AG2 version it targets in `metadata.ag2_version`. Every AG2 bump is published as a tagged [GitHub Release](https://github.com/ag2ai/ag2-skills/releases) named `ag2-<version>` (e.g. `ag2-1.3.0`) with all skill zips attached — install from an older release to match an older AG2.
 

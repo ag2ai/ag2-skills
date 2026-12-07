@@ -6,7 +6,7 @@ Mirrors website/docs/user-guide/code_examples/07_long_doc_chat.mdx.
   call (the stream itself is untouched):
     1. ConversationPolicy — drop non-conversation/tool events.
     2. SlidingWindowPolicy(max_events=6) — cap events sent to the LLM.
-    3. TokenBudgetPolicy(max_tokens=2000) — char-based secondary cap.
+    3. TokenBudgetPolicy(max_tokens=2000) — secondary cap estimated from event content.
 - KnowledgePlugin(compact=TailWindowCompact, compact_trigger=CompactTrigger)
   trims the stream history itself between turns; dropped events are archived
   to the store under /log/.
