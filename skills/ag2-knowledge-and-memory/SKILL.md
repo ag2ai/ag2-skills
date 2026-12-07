@@ -1,9 +1,9 @@
 ---
 name: ag2-knowledge-and-memory
-description: "Persist agent memory across runs, shape per-turn LLM context, cap history in AG2. Covers `KnowledgePlugin` (`plugins=[KnowledgePlugin(store, expose_tool=, aggregate=, compact=, ...)]`), stores `MemoryKnowledgeStore`, `SqliteKnowledgeStore`, `DiskKnowledgeStore` (needs watchdog), `RedisKnowledgeStore` (ag2[redis]), `LockedKnowledgeStore`; assembly policies via `Middleware(AssemblerMiddleware, policies=[...])` (`WorkingMemoryPolicy`, `EpisodicMemoryPolicy`, `ConversationPolicy`, `SlidingWindowPolicy`, `TokenBudgetPolicy`, `AlertPolicy` + `HaltCheckMiddleware`); aggregation (`WorkingMemoryAggregate`, `ConversationSummaryAggregate`, `AggregateTrigger`); compaction (`TailWindowCompact`, `SummarizeCompact`, `CompactTrigger`); `EventLogWriter`; `AggregationCompleted`/`CompactionCompleted`/`*Failed` events. Use for remembering between conversations, long histories, or prompt assembly; replaces deprecated `knowledge=`/`assembly=`. See `ag2-middleware`, `ag2-observers-and-alerts`."
+description: "Persist agent memory across runs, shape per-turn LLM context, cap history in AG2. Covers `KnowledgePlugin` (`plugins=[KnowledgePlugin(store, expose_tool=, aggregate=, compact=, ...)]`), stores `MemoryKnowledgeStore`, `SqliteKnowledgeStore`, `DiskKnowledgeStore` (needs watchdog), `RedisKnowledgeStore` (ag2[redis]), `LockedKnowledgeStore`; assembly policies via `Middleware(AssemblerMiddleware, policies=[...])` (`WorkingMemoryPolicy`, `EpisodicMemoryPolicy`, `ConversationPolicy`, `SlidingWindowPolicy`, `TokenBudgetPolicy`, `AlertPolicy` + `HaltCheckMiddleware`); aggregation (`WorkingMemoryAggregate`, `ConversationSummaryAggregate`, `AggregateTrigger`); compaction (`TailWindowCompact`, `SummarizeCompact`, `CompactTrigger`); `EventLogWriter`; `AggregationCompleted`/`CompactionCompleted`/`*Failed` events. Use for remembering between conversations, long histories, or prompt assembly; migrates removed `knowledge=`/`assembly=`. See `ag2-middleware`, `ag2-observers-and-alerts`."
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.4"
+  ag2_version: "1.4.0"
 ---
 
 # Knowledge, memory, and context assembly
@@ -68,8 +68,8 @@ print(await store.read("/memory/working.md"))   # written when ask() returned
 |---|---|---|
 | `MemoryKnowledgeStore()` | core | Tests / ephemeral |
 | `SqliteKnowledgeStore(path, *, poll_interval_s=0.5)` | core | Pragmatic durable default |
-| `DiskKnowledgeStore(root)` | `pip install "watchdog>=4.0,<7"` (**no ag2 extra**) | Human-readable files. Import works without watchdog, *constructing* raises `ImportError` with that hint |
-| `RedisKnowledgeStore(url_or_client, ..., poll_interval_s=0.5)` | `pip install "ag2[redis]"` | Multi-process / cross-host |
+| `DiskKnowledgeStore(root)` | `pip install "watchdog>=4.0,<7"` (**no ag2 extra**) | Human-readable files; preserves line endings on read/write. Import works without watchdog, *constructing* raises `ImportError` with that hint |
+| `RedisKnowledgeStore(url_or_client, ..., poll_interval_s=0.5)` | `pip install "ag2[redis]"` (`redis>=8.2,<9`) | Multi-process / cross-host |
 | `LockedKnowledgeStore(store, lock)` | core | Serialises `write`/`delete`/`append` via your `acquire(name, ttl)`/`release(name)` lock |
 
 All methods are async: `read`, `write`, `list`, `delete`, `exists`, `append` (returns byte offset), `read_range(path, start, end=None)`, `on_change(path, cb)`. Import `KnowledgeStore` from `ag2.knowledge` (not top-level `ag2`).
@@ -89,7 +89,7 @@ Register via `middleware=[Middleware(AssemblerMiddleware, policies=[...]), Middl
 
 ## Migration (deprecated in 1.3, removed in 1.4)
 
-`Agent(knowledge=KnowledgeConfig(...))` → `plugins=[KnowledgePlugin(store, ...)]` (same kwargs). `Agent(assembly=[...])` → `middleware=[Middleware(AssemblerMiddleware, policies=[...]), Middleware(HaltCheckMiddleware)]` (the old form added the halt check automatically; drop it and FATAL alerts stop halting). Mixing `knowledge=` with a `KnowledgePlugin` raises `ValueError`.
+Move `KnowledgeConfig` settings directly to `plugins=[KnowledgePlugin(store, ...)]`. `KnowledgeConfig` is still importable, but `Agent` rejects `knowledge=`. The plugin supplies a default store: overrides via `Agent(..., dependencies=...)` or `ask(..., dependencies=...)` take precedence. For removed `assembly=`, use the middleware recipe above.
 
 ## Reference
 

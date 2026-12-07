@@ -1,9 +1,9 @@
 ---
 name: ag2-structured-output
-description: Get a typed Python value back from an AG2 `Agent` instead of free text. Pass `response_schema=` (a Pydantic model, dataclass, primitive, union, `ResponseSchema`, or `@response_schema` validator) and read the parsed result via `await reply.content()`. Use when the user wants validated structured output, classification, extraction, or scoring. Covers `ResponseSchema`, `@response_schema`, `PromptedSchema` (for providers without native structured output), `Annotated[str, Field(...)]` constraints, per-turn override, validation retries (`content(retries=)`), and primitive embedding. Works with `OpenAIResponsesConfig`, `AnthropicConfig`, `GeminiConfig` etc.; decision providers (`OpenAIDecisionsConfig`, `TypeSafeConfig`) use one question per field of a flat schema. For basic agent setup see `ag2-quickstart`, for tools `ag2-add-custom-tool`.
+description: Get a typed Python value back from an AG2 `Agent` instead of free text. Pass `response_schema=` (a Pydantic model, dataclass, primitive, union, `ResponseSchema`, or `@response_schema` validator) and read the parsed result via `await reply.content()`. Use when the user wants validated structured output, classification, extraction, or scoring. Covers `ResponseSchema`, `@response_schema`, `PromptedSchema` (for providers without native structured output), `Annotated[str, Field(...)]` constraints, per-turn override, validation retries (`content(retries=)`), and primitive embedding. Works with `OpenAIResponsesConfig`, `AnthropicConfig`, `GeminiConfig` etc.; decision providers (`OpenAIDecisionsConfig`, `GeminiDecisionsConfig`, `TypeSafeConfig`) use one question per field of a flat schema. For basic agent setup see `ag2-quickstart`, for tools `ag2-add-custom-tool`.
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.4"
+  ag2_version: "1.4.0"
 ---
 
 # Structured output
@@ -167,7 +167,7 @@ OpenAI's native structured output only accepts **object** schemas, so `embed=Fal
 
 ## Decision models
 
-With `OpenAIDecisionsConfig` / `TypeSafeConfig`, a scalar schema asks one question. In 1.3.2, a flat dataclass, `TypedDict`, or Pydantic model asks one independent question per required field in **one provider request**. Read the typed answers with `await reply.content()` and field-level metadata with `reply.response.metadata[field]`. For the recipe and schema limits, see [references/decision-sets.md](references/decision-sets.md).
+With `OpenAIDecisionsConfig`, `GeminiDecisionsConfig` or `TypeSafeConfig`, a scalar schema asks one question. A flat dataclass, `TypedDict`, or Pydantic model asks one independent question per required field in **one provider request**. Read the typed answers with `await reply.content()` and field-level metadata with `reply.response.metadata[field]`. For the recipe and schema limits, see [references/decision-sets.md](references/decision-sets.md).
 
 ## Going deeper
 

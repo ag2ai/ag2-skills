@@ -3,7 +3,7 @@ name: ag2-acp
 description: "Agent Client Protocol (ACP) in both directions. CLIENT: drive CLI coding agents (Claude Code, Codex, OpenCode, Kilo Code) as AG2 Agents via `ClaudeCodeConfig`/`CodexConfig`/`OpenCodeConfig`/`KiloCodeConfig`/`ACPConfig`; structured `ACPPermissionRequest` approvals; or drive a remote agent via `ACPRemoteConfig(url=, headers=)`; stream thinking/tool calls/plans (`ACPPlan`, `ACPElicitation`), gate with `permission_policy` and `elicitation_policy`, expose AG2 tools to the CLI agent over MCP (`expose_tools`), `model=` selection, trimmed `env`, `turn_timeout`, `async with config`. SERVER: `ACPAgent(agent).run_stdio()` serves an AG2 agent to ACP clients/editors (Zed, JetBrains, VS Code, Neovim) with `SessionConfig`, `StaticTokenAuth`/`AuthProvider`, `PromptContent`, `hitl_hook`, `session/load`. Testing: `ag2.acp.testing.fake_acp_config`/`fake_remote_acp_config`/`connect`. For serving over MCP see `ag2-mcp`; A2A `ag2-a2a`; web UIs `ag2-ag-ui`; approvals `ag2-hitl`."
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.4"
+  ag2_version: "1.4.0"
 ---
 
 # ACP: drive CLI coding agents, or serve your agent to editors
@@ -14,11 +14,11 @@ metadata:
 | Make your AG2 agent usable from Zed / JetBrains / VS Code / any ACP client | ACP **Agent** | `ACPAgent(agent).run_stdio()` |
 
 ```bash
-pip install "ag2[acp]==1.3.4" "agent-client-protocol==1.0.0"
-# For ACPRemoteConfig (HTTP / WebSocket), use "agent-client-protocol[http]==1.0.0".
+pip install "ag2[acp]==1.4.0"
+# For ACPRemoteConfig (HTTP / WebSocket), also install "agent-client-protocol[http]>=1.1.0,<2".
 ```
 
-AG2 1.3.4 declares `agent-client-protocol>=1.0.0,<2`; use 1.0.0, the version pinned in the release lock. The 1.3.4 bridge fails to import with SDK 1.1.0 (missing `acp.schema.ConnectMcpResponse`).
+AG2 1.4.0 requires `agent-client-protocol>=1.1.0,<2`; drop the old 1.0.0 pin.
 
 ## When to use
 
@@ -42,15 +42,18 @@ def get_ticket(ticket_id: str) -> dict:
 async with ClaudeCodeConfig(
     cwd="/path/to/repo",
     env={"ANTHROPIC_API_KEY": os.environ["ANTHROPIC_API_KEY"]},  # shell exports are NOT inherited
-    permission_policy="auto",          # "ask" (default, -> hitl_hook) | "auto" | "deny"
+    permission_policy="deny",          # "ask" (default, -> hitl_hook) | "auto" | "deny"
     elicitation_policy="decline",      # "ask" (default) | "decline" — for headless runs
+    allow_terminal=False,              # refuse ACP terminal requests on the host
     turn_timeout=600,
 ) as config:                            # closes subprocess + tool gateway on exit
     agent = Agent("coder", config=config, tools=[get_ticket])   # tools are served to the CLI agent over MCP
-    reply = await agent.ask("Look up ticket ACME-4211, then add a healthcheck endpoint with tests.")
+    reply = await agent.ask("Look up ticket ACME-4211, then propose a healthcheck endpoint and tests without editing files.")
     print(reply.body)
-    follow_up = await reply.ask("Now run the tests.")             # same ACP session
+    follow_up = await reply.ask("Which cases should the tests cover?")  # same ACP session
 ```
+
+These settings do not make the subprocess read-only: `allow_terminal=False` rejects ACP terminal requests to the host, and `permission_policy="deny"` denies permission requests. Neither restricts what the launched process can access directly. Use OS isolation if you need that boundary.
 
 | Preset | Launches | Auth (pass keys in `env=`, or rely on a login under `$HOME`) |
 |---|---|---|
@@ -61,7 +64,8 @@ async with ClaudeCodeConfig(
 | `ACPConfig(command=[...])` | anything speaking ACP on stdio (including an AG2 `ACPAgent`) | `env=` |
 
 - **Env is trimmed** to `HOME, LOGNAME, PATH, SHELL, TERM, USER` + `env=`. Billing follows the credential (API key vs subscription login).
-- Pass `ACPConfig` and its presets as `Agent(config=...)` without a cast: they satisfy `ModelConfig`. `ModelConfig.model` is now `str | None`; handle `None` when reading it (the ACP backend picks its default). `ACPConfig.provider` raises `NotImplementedError`, and `FilesAPI` is unsupported. An explicit `model=` is applied via `session/set_config_option` (Claude Code/Codex: bare ids; OpenCode/Kilo: `"provider/model"`); an unknown id → `ValueError` before the first turn.
+- Pass `ACPConfig` and its presets as `Agent(config=...)` without a cast: they satisfy `ModelConfig`. `ModelConfig.model` is now `str | None`; handle `None` when reading it (the ACP backend picks its default). `ACPConfig.provider` raises `NotImplementedError`, and `FilesAPI` is unsupported. With a model picker, AG2 tries `model=` during `session/new` if the peer advertises session options, then falls back to `session/set_config_option` if needed. Use advertised ids (Claude Code/Codex: bare ids; OpenCode/Kilo: `"provider/model"`); an unavailable id raises `ValueError` before the first turn. Without a model picker, `model=` is only response metadata and does not change the model.
+- `Agent(prompt=...)` and prompt hooks are sent once at session creation in append mode if the peer advertises system-prompt support. Otherwise AG2 logs a warning; per-invocation plugin/middleware prompt changes do not become session instructions.
 - `tools=[...]` are now **exposed** to the CLI agent through an in-process loopback MCP gateway (`expose_tools=True` default). Provider builtins (`WebSearchTool`, …) → `UnsupportedToolError`; set `expose_tools=False` for the old behaviour. Agent must support HTTP MCP, else `MCPCapabilityError`.
 - For `permission_policy="ask"`, supply a `hitl_hook` or use a transport that supplies one (such as AG-UI). In an active turn without a hook, a permission request raises `HumanInputNotProvidedError`; an elicitation with no hook cancels instead. See [Handling permissions](#handling-permissions).
 - Images/documents: `agent.ask("What's wrong here?", ImageInput(path="shot.png"))` — sent if the agent advertises the capability, else a `[image]` placeholder.
@@ -94,10 +98,10 @@ With `permission_policy="ask"`, render the options from `ACPPermissionRequest` i
 from ag2.acp import ACPRemoteConfig
 config = ACPRemoteConfig(url="https://dev-box.internal/acp",            # ws:// / wss:// -> WebSocket
                          headers={"Authorization": f"Bearer {os.environ['ACP_TOKEN']}"},
-                         cwd="/path/to/repo", expose_tools=False)
+                         cwd="/path/to/repo", expose_tools=False, allow_terminal=False)
 ```
 
-No `command`/`env` (passing them → `TypeError`). Files/terminal stay on **your** side (mediated by `fs_root`). Exposing tools to a remote agent needs `gateway_address="10.0.0.5:8931"` (plain HTTP on that interface — keep it private). No reconnect.
+No `command`/`env` (passing them → `TypeError`). File and terminal requests act on **your** host. `fs_root` constrains file paths and terminal working directories; it is not a process sandbox. Set `allow_terminal=False` to refuse all ACP terminal requests (default `True`). Exposing tools to a remote agent needs `gateway_address="10.0.0.5:8931"` (plain HTTP on that interface — keep it private). No reconnect.
 
 ## Server: serve an AG2 agent over ACP
 
@@ -116,7 +120,9 @@ if __name__ == "__main__":
 
 Zed `settings.json`: `{"agent_servers": {"workie": {"type": "custom", "command": "/abs/.venv/bin/python", "args": ["/abs/serve_stdio.py"], "env": {"OPENAI_API_KEY": "sk-..."}}}}` — use the venv interpreter by absolute path.
 
-`ACPAgent(agent, *, name, version, title, sessions=SessionConfig(max_sessions=1024, ttl=None, storage=None, max_queued=8, max_concurrent_turns=8, max_active_prompts=64, retain_history=False), auth=StaticTokenAuth("secret") | AuthProvider, prompt_content=PromptContent(image=True, audio=False, embedded_context=True), stream_thoughts=False, hitl_hook=..., on_session=...)`.
+`ACPAgent(agent, *, name, version, title, sessions=SessionConfig(max_sessions=1024, ttl=None, storage=None, max_queued=8, max_concurrent_turns=8, max_active_prompts=64, retain_history=False), auth=StaticTokenAuth("secret") | AuthProvider, prompt_content=PromptContent(image=True, audio=False, embedded_context=True), stream_thoughts=False, accept_system_prompt=False, hitl_hook=..., on_session=...)`.
+
+- Opt in with `accept_system_prompt=True` only for trusted clients. Clients can supply text-only instructions in `append` mode on `session/new`; loading an idle session with a new append prompt replaces the previous client instructions, not the agent's own instructions. The wire mode `override` is refused.
 
 - Each `session/new` = isolated history + variables, but **not tenant isolation** (same tools/deps). One tenant per process.
 - `session/cancel` → prompt returns `stop_reason="cancelled"`. `session/load` replays history (durable with `SessionConfig(storage=RedisStorage(...), retain_history=True)`) over stdio, WebSocket and HTTP/SSE; session id is the credential.
@@ -126,10 +132,10 @@ Zed `settings.json`: `{"agent_servers": {"workie": {"type": "custom", "command":
 ## Testing (no subprocess, no keys)
 
 - Client side: `fake_acp_config(ACPTurn(updates=[schema.AgentMessageChunk(...)]), permission_policy="auto")` / `fake_remote_acp_config(..., url=...)`; `ACPTurn(hang=True)` exercises `turn_timeout`.
-- Server side: `async with ag2.acp.testing.connect(ACPAgent(agent)) as (client, recorder):` then `client.new_session(cwd=".")`, `client.prompt(session_id=..., prompt=[schema.TextContentBlock(type="text", text="hi")])` (from `acp import schema`), then inspect `recorder.updates_for(session_id)`. With SDK 1.0.0, this in-process helper can still log pending-task / send-loop errors during teardown; this is separate from subprocess shutdown.
+- Server side: `async with ag2.acp.testing.connect(ACPAgent(agent)) as (client, recorder):` then `client.new_session(cwd=".")`, `client.prompt(session_id=..., prompt=[schema.TextContentBlock(type="text", text="hi")])` (from `acp import schema`), then inspect `recorder.updates_for(session_id)`.
 
 ## Reference
 
 - `scripts/test_snippets.py` — in-process tests: scripted CLI agent, served agent, auth gate, host `hitl_hook` (no keys).
 - `scripts/serve_stdio.py` + `scripts/drive_served_agent.py` — real round trip: AG2 `ACPConfig` drives an AG2 `ACPAgent` subprocess (needs `OPENAI_API_KEY`).
-- Upstream: `website/docs/user-guide/acp/{client,server}.mdx`, `examples/acp/server_stdio.py`; source `ag2/acp/`.
+- Tagged upstream docs: [ACP client](https://github.com/ag2ai/ag2/blob/v1.4.0/website/docs/user-guide/acp/client.mdx), [ACP server](https://github.com/ag2ai/ag2/blob/v1.4.0/website/docs/user-guide/acp/server.mdx); example `examples/acp/server_stdio.py`.

@@ -1,14 +1,14 @@
 ---
 name: ag2-overview
-description: Map of AG2 (ag2 1.3) capabilities and which sibling skill to reach for. Load first when the user mentions building with AG2 (ag2) but the specific feature isn't yet clear — agents, model config, tools, MCP, delegation/subagents, memory and context assembly, middleware, observers, structured output, HITL approval, testing, evaluation, AG-UI, A2A, ACP, realtime voice, telemetry, or multi-agent networks. Also lists the 1.3 APIs that are deprecated and removed in 1.4.
+description: Map of AG2 (ag2 1.4) capabilities and which sibling skill to reach for. Load first when the user mentions building with AG2 (ag2) but the specific feature isn't yet clear — agents, model config, tools, MCP, delegation/subagents, memory and context assembly, middleware, observers, structured output, HITL approval, testing, evaluation, AG-UI, A2A, ACP, realtime voice, telemetry, or multi-agent networks. Also maps APIs that changed or were removed in 1.4 to their replacements.
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.4"
+  ag2_version: "1.4.0"
 ---
 
 # AG2 — capability map
 
-AG2 (`ag2`) is an async, protocol-driven agent framework. These skills target **ag2 1.3**. Full reference docs live under `website/docs/user-guide/` in the ag2 repo. This skill is the index: pick the sibling skill below, then load its `SKILL.md`.
+AG2 (`ag2`) is an async, protocol-driven agent framework. These skills target **ag2 1.4**. Full reference docs live under `website/docs/user-guide/` in the ag2 repo. This skill is the index: pick the sibling skill below, then load its `SKILL.md`.
 
 ## When to use
 
@@ -22,16 +22,18 @@ Read this first when a request mentions AG2 / `ag2` or building agents with it a
 
 Per-provider table (install + env var + config class) → `ag2-quickstart`.
 
-## Deprecated in 1.3, removed in 1.4 — don't write these
+## Migrating from 1.3 to 1.4
 
 | Old | Use instead | Skill |
 |---|---|---|
-| `OpenAIConfig(...)` (Chat Completions) | `OpenAIResponsesConfig` (default), or `OpenAICompletionsConfig` (Chat Completions / OpenAI-compatible `base_url=`) | `ag2-quickstart` |
-| `AnthropicConfig(temperature=/top_p=/top_k=)` | omit sampling params | `ag2-quickstart` |
-| `Agent(knowledge=KnowledgeConfig(...))` | `plugins=[KnowledgePlugin(store, ...)]` | `ag2-knowledge-and-memory` |
-| `Agent(assembly=[...])` | `middleware=[Middleware(AssemblerMiddleware, policies=[...]), Middleware(HaltCheckMiddleware)]` | `ag2-middleware` |
-| `TaskConfig`, `Agent(tasks=...)`, `run_subtask(s)` | explicit workers: `worker.as_tool()`, subagent tools | `ag2-subagent-delegation` |
-| `agent.task(...)` | `Task(owner_id=..., spec=TaskSpec(...))` from `ag2.task`, or `ask(..., capability=)` | `ag2-network-governance` |
+| `OpenAIConfig(...)` for Chat Completions | `OpenAICompletionsConfig` for Chat Completions-only endpoints; `OpenAIConfig` is now an alias of `OpenAIResponsesConfig` | `ag2-quickstart` |
+| `AnthropicConfig` with `temperature`, `top_p` or `top_k` | Omit those arguments | `ag2-quickstart` |
+| `Agent(knowledge=KnowledgeConfig(...))` | `plugins=[KnowledgePlugin(store, ...)]`; `KnowledgeConfig` still imports, but `knowledge=` is gone | `ag2-knowledge-and-memory` |
+| `Agent(assembly=[...])` | `middleware=[Middleware(AssemblerMiddleware, policies=[...])]`; add `Middleware(HaltCheckMiddleware)` after it for `AlertPolicy` | `ag2-middleware` |
+| `TaskConfig`, `Agent(tasks=...)`, `Agent.tasks`, injected `run_subtask` / `run_subtasks` | Explicit workers exposed through `worker.as_tool()`; update prompts to use the delegate tool name | `ag2-subagent-delegation` |
+| `agent.task(...)` | `Task(owner_id=..., spec=TaskSpec(...))` from `ag2.task`; use `ask(..., capability=...)` for a capability-tagged turn | `ag2-network-governance` |
+
+See the [tagged 1.4 migration guide](https://github.com/ag2ai/ag2/blob/v1.4.0/website/docs/user-guide/migrating_to_1_4.mdx) before reusing positional arguments from 1.3.
 
 ## Pick the right skill
 
