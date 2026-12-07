@@ -62,7 +62,21 @@ class FromOneOnly:
         return out
 ```
 
-The default handler always uses the adapter's view, which it gets from `adapter.default_view_policy(metadata, participant_id)`. To make it use a custom view, either subclass the adapter and override `default_view_policy`, or project with your view inside a custom handler (see `custom-handlers.md`). Views shape only what the LLM sees; the WAL is unchanged.
+The default handler gets the participant's view from `adapter.default_view_policy(metadata, participant_id)` via `resolve_view_policy(client, metadata)`. `WindowedSummary` and `NamedWindowedSummary` prepend a static `CompactionSummary` when older visible messages are elided; no model call is made for that summary.
+
+There is no separate view registry. To use a custom view in the default handler, register an adapter that returns it:
+
+```python
+from ag2.network import ChannelMetadata, ConversationAdapter, ViewPolicy
+
+class FromAliceConversation(ConversationAdapter):
+    def default_view_policy(self, metadata: ChannelMetadata, participant_id: str) -> ViewPolicy:
+        return FromOneOnly(sender_id=alice.agent_id)
+
+hub.register_adapter(FromAliceConversation())
+```
+
+Register it before opening channels; an adapter with the same type and version replaces the built-in adapter for new channels. To change only your own handler, project with the view there (see [custom handlers](custom-handlers.md)). Views shape what the LLM sees; the WAL is unchanged.
 
 ## Skill markdown (peer discovery)
 

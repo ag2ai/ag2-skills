@@ -92,10 +92,30 @@ user = await user_hc.register_human(Passport(name="user", kind="human"))
 - Outbound (same `NetworkClient` surface as `AgentClient`): `user.open(type=..., target=...)`, `user.send(channel_id, text, audience=...)`, `user.post_envelope(env)` (adapter-shaped envelopes, e.g. a workflow `EV_PACKET`), `user.wait_for_channel_event(...)`.
 - Inbound push: `user.on_envelope(callback)` — fires per envelope; callbacks compose; a raising callback is logged, not propagated.
 - Inbound pull: `await user.next_envelope(predicate=..., timeout=...)` (non-matching envelopes are discarded; raises `TimeoutError`); `async for env in user.envelopes(): ...` until `user.disconnect()`.
-- `auto_ack_invites=False` to gate joins yourself. Discover humans: `await hub.list_agents(kind="human")`.
+- `auto_ack_invites=False` lets the user accept or decline joins manually (see below). Discover humans: `await hub.list_agents(kind="human")`.
 - `HubClient.register(...)` with `kind="human"` raises `ValueError`.
 
 Uses: kickoff seeder for `workflow`, human leg of `consulting`, a seat in a `discussion` (gate on `await hc.can_send(channel_id, user.agent_id)`).
+
+### Answer an invite from the UI
+
+With `auto_ack_invites=False`, have `on_envelope` hand off `EV_CHANNEL_INVITE` to the UI and return. Waiting for the user's decision in the callback blocks delivery of other envelopes to that human on a local hub. In the UI handler, answer the invite:
+
+```python
+from ag2.network import EV_CHANNEL_INVITE_ACK, EV_CHANNEL_INVITE_REJECT, Envelope
+
+async def answer_invite(invite: Envelope, accepted: bool) -> None:
+    await user.post_envelope(Envelope(
+        channel_id=invite.channel_id,
+        sender_id=user.agent_id,
+        audience=None,
+        event_type=EV_CHANNEL_INVITE_ACK if accepted else EV_CHANNEL_INVITE_REJECT,
+        event_data={"channel_id": invite.channel_id},
+        causation_id=invite.envelope_id,
+    ))
+```
+
+The channel becomes ACTIVE once all invitees accept. Declining closes it immediately (`ProtocolError` with `invite_rejected` for the initiator). With no answer, `Hub.open(..., invite_ack_timeout=...)` controls the timeout (30 seconds by default); late replies fail because the channel is closed.
 
 ## Identity — `Passport` and `Resume`
 

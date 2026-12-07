@@ -1,9 +1,9 @@
 ---
 name: ag2-ag-ui
-description: "Expose an AG2 `Agent` over the AG-UI 1.0 protocol (`ag-ui-protocol>=1.0`) so a web frontend (CopilotKit, `@ag-ui/client` HttpAgent, custom React/Next.js) or a CopilotKit Channel (Slack etc.) can stream text, render backend and frontend tool calls, sync shared state, see delegations, and answer human-in-the-loop interrupts. Covers `AGUIStream(agent)` with `stream.dispatch(...)` in FastAPI or `stream.build_asgi()` as a Starlette route, `read_run_input` (tolerant body parsing), `stream.capabilities()`, the `RunAgentInput` body (`threadId`/`runId`/`messages`/`state`/`context`/`tools`/`resume`), emitted events (`TEXT_MESSAGE_CHUNK`, `TEXT_MESSAGE_START/CONTENT/END`, `TOOL_CALL_*`, `STATE_SNAPSHOT`, `SUBAGENT_*`, `RUN_FINISHED` outcomes), interrupts/`resume`, `Retention`, `require_resume_proof`. For A2A interop see `ag2-a2a`; MCP `ag2-mcp`; IDE agents `ag2-acp`."
+description: "Expose an AG2 `Agent` over the AG-UI 1.0 protocol (`ag-ui-protocol>=1.0`) so a web frontend (CopilotKit, assistant-ui, `@ag-ui/client` HttpAgent) or a CopilotKit Channel (Slack etc.) can stream text, render backend and frontend tool calls, sync shared state, see delegations, and answer human-in-the-loop interrupts. Covers `AGUIStream(agent)` with `stream.dispatch(...)` in FastAPI or `stream.build_asgi()` as a Starlette route, `read_run_input` (tolerant body parsing), `stream.capabilities()`, the `RunAgentInput` body (`threadId`/`runId`/`messages`/`state`/`context`/`tools`/`resume`), emitted events (`TEXT_MESSAGE_CHUNK`, `TEXT_MESSAGE_START/CONTENT/END`, `TOOL_CALL_*`, `STATE_SNAPSHOT`, `SUBAGENT_*`, `RUN_FINISHED` outcomes), interrupts/`resume`, `Retention`, `require_resume_proof`. For A2A interop see `ag2-a2a`; MCP `ag2-mcp`; IDE agents `ag2-acp`."
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.1"
+  ag2_version: "1.3.2"
 ---
 
 # AG-UI integration (AG-UI 1.0)
@@ -82,6 +82,7 @@ curl -N -X POST http://127.0.0.1:8000/chat -H "Content-Type: application/json" -
 - `state` (JSON object) seeds `context.variables`; `context: [{"description", "value"}]` is appended to the system prompt as prose (not variables).
 - `tools: [{"name", "description", "parameters": <JSON schema>}]` are **frontend tools**.
 - Omit `protocolVersion` → treated as pre-1.0 (tool results downgraded to strings); major `2.x` → lone `RUN_ERROR` `UNSUPPORTED_PROTOCOL_VERSION`.
+- `DataSource.value` (inline media) and replayed tool-call `encryptedValue` (e.g. Gemini thought signature) must be valid standard Base64 with no whitespace or line breaks. In 1.3.2, `read_run_input` raises `ValueError` for malformed Base64; `build_asgi()` and the FastAPI route above return HTTP 400 before the stream starts.
 
 ## Event sequences
 
@@ -99,7 +100,7 @@ Streaming is optional — `AGUIStream` works with either. For a chat UI, set `st
 | Delegation (`agent.as_tool`) | `SUBAGENT_STARTED` / `SUBAGENT_FINISHED` / `SUBAGENT_ERROR` (replaces old `STEP_*`) |
 | Failure | `RUN_ERROR` (logged on `ag2.ag_ui`; `dispatch` does not raise) |
 
-Text deltas are in `event["delta"]`. `RUN_FINISHED`/`RUN_ERROR` carry `usage` per provider/model.
+Text deltas are in `event["delta"]`. `RUN_FINISHED`/`RUN_ERROR` carry `usage` per provider/model. In 1.3.2, input usage comes directly from AG2's cache-inclusive `Usage.prompt_tokens`; don't add cache counts to it.
 
 ## Human-in-the-loop interrupts
 
@@ -117,6 +118,7 @@ Ops: held turns live in one process → **route by `threadId` (sticky)**; restar
 ## Frontends
 
 - **CopilotKit** (React/Next.js): `npx copilotkit@latest create -f ag2` or the `ag2ai/ag2-copilotkit-starter`; bridge with `new HttpAgent({ url: "http://localhost:8000/chat" })` from `@ag-ui/client` 1.x in a `CopilotRuntime`. See `references/copilotkit.md`.
+- **assistant-ui** (React): pass an `@ag-ui/client` `HttpAgent` to `useAgUiRuntime({ agent })` from `@assistant-ui/react-ag-ui`. The browser calls the AG2 route directly (allow its origin with CORS). The [assistant-ui quickstart](https://docs.ag2.ai/docs/user-guide/ag-ui/assistant-ui-quickstart/) shows tool results, approval interrupts and shared state.
 - **Channels** (Slack etc.): a Node 22 process with `@copilotkit/channels` calls the same `/chat` endpoint per message (`website/docs/user-guide/ag-ui/channels.mdx`).
 - **Dojo** for protocol testing: https://dojo.ag-ui.com/ag2/feature/agentic_chat
 
@@ -125,7 +127,7 @@ Ops: held turns live in one process → **route by `threadId` (sticky)**; restar
 - Expecting `TEXT_MESSAGE_START/CONTENT/END` from a non-streaming model — you get one `TEXT_MESSAGE_CHUNK`. Handle both.
 - Secrets in `variables` or the agent's variables are sent to the browser in `STATE_SNAPSHOT` — use `dispatch(dependencies=...)`.
 - A fresh run (no `resume`) on a thread with a held interrupt is refused (`INTERRUPT_NOT_COVERED`).
-- `@ag-ui/client` / CopilotKit `useInterrupt` don't echo interrupt `metadata`; only matters with `require_resume_proof=True`.
+- CopilotKit `useInterrupt` and assistant-ui's resume submission don't echo interrupt `metadata`; keep `require_resume_proof=False` for those clients.
 - Proxies must not buffer `text/event-stream`; add CORS for the frontend origin; authenticate both GET and POST routes.
 - Frontend tool names in the UI must exactly match the names the model is given.
 

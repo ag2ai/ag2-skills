@@ -66,7 +66,7 @@ Buffers `ModelMessageChunk`s into sentences ≥ `min_chars`, synthesizes, emits 
 
 - `async with agent.run(*, dependencies=, variables=, prompt=, config=, tools=, middleware=, observers=, hitl_hook=) as context:` — tools/middleware/observers are added; `config`/`prompt`/`hitl_hook` replace. Each `run()` opens a fresh `MemoryStream` unless `stream=` was given to the constructor.
 - `@agent.tool` works; tool calls go through AG2's executor and results are sent back into the session.
-- `await LiveAgent.usage_report(context)` → `UsageReport` (`.total`, `.by_model`, `.by_provider`, `.by_kind`).
+- `await LiveAgent.usage_report(context)` → `UsageReport` (`.total`, `.by_model`, `.by_provider`, `.by_kind`). For Gemini Live in 1.3.2, `completion_tokens` and `total_tokens` already include thinking; `thinking_tokens` is a breakdown, not an addition.
 - Consume events: `with context.stream.where(ModelMessageChunk | TranscriptionChunkEvent).join() as events: async for e in events: ...`.
 
 ## `CascadeConfig(*, stt, model, tts, turn_detector=SilenceTurnDetector, barge_in=False, min_chars=60)`
@@ -87,7 +87,7 @@ RMS energy gate. `push(chunk) -> VoiceInput | None` returns the utterance when a
 
 ## Events (`ag2.events`)
 
-`RecordedAudioEvent(bytes)` mic → session · `SynthesizedAudioEvent(bytes)` → player · `TranscriptionChunkEvent(str)` / `TranscriptionCompletedEvent(str)` user speech · `ModelMessageChunk` / `ModelResponse` assistant text (realtime) · `AudioPlaybackStartedEvent` / `AudioPlaybackCompletedEvent` (player) · `AudioInterruptedEvent` (barge-in) · `ToolCallEvent` / `ToolResultEvent` · `UsageEvent`.
+`RecordedAudioEvent(bytes)` mic → session · `SynthesizedAudioEvent(bytes)` → player · `TranscriptionChunkEvent(str)` / `TranscriptionCompletedEvent(str)` user speech · `ModelMessageChunk` / `ModelResponse` assistant text (realtime) · `ModelReasoning` Gemini Live thought summaries (1.3.2, separate from reply text) · `AudioPlaybackStartedEvent` / `AudioPlaybackCompletedEvent` (player) · `AudioInterruptedEvent` (barge-in) · `ToolCallEvent` / `ToolResultEvent` · `UsageEvent`.
 
 ## Headless testing
 

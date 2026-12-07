@@ -95,13 +95,13 @@ The arbiter is the gatekeeper (before the state change); `HubListener` is the ob
 
 ## Authentication
 
-`AuthRegistry([...adapters])` keyed by each adapter's `scheme`. Default: `AuthRegistry.default()` = `NoAuth` only (scheme `"none"`, accept all). The passport selects the scheme with `Passport(auth=AuthBlock(scheme=..., claim={...}))`.
+`AuthRegistry([...adapters])` keyed by each adapter's `scheme`. Default: `AuthRegistry.default()` = `NoAuth` only (scheme `"none"`, accept all). The passport selects the scheme with `Passport(auth=AuthBlock(scheme=..., claim={...}))`. A hub with no `NoAuth` adapter rejects passports that omit `auth=`. Use an authenticated registry for remote clients: `serve_ws` refuses non-loopback binds if `NoAuth` is still present. `ApiKeyAuth(keys=...)` maps passport names to tokens; an optional async `resolver(name)` handles names absent from the mapping.
 
 ```python
 import hmac
 
 from ag2.knowledge import MemoryKnowledgeStore
-from ag2.network import ApiKeyAuth, AuthBlock, AuthError, AuthRegistry, Hub, NoAuth, Passport
+from ag2.network import AuthBlock, AuthError, AuthRegistry, Hub, Passport
 
 
 class HMACAuth:
@@ -114,7 +114,7 @@ class HMACAuth:
         return hmac.new(self._secret, name.encode(), "sha256").hexdigest()
 
     async def validate(self, passport: Passport, claim: dict) -> None:
-        # Validate against YOUR secrets — the hub never stores claims (see below).
+        # Use the supplied claim, not passport.auth.claim, which can be empty on re-attach.
         if not hmac.compare_digest(self.sign(passport.name), claim.get("token", "")):
             raise AuthError(f"bad hmac for {passport.name}")
 
@@ -122,12 +122,12 @@ class HMACAuth:
 hm = HMACAuth(b"s3cret")
 hub = await Hub.open(
     MemoryKnowledgeStore(),
-    auth=AuthRegistry([NoAuth(), hm, ApiKeyAuth({"carol": "k1"})]),  # ApiKeyAuth(keys=..., resolver=async fn)
+    auth=AuthRegistry([hm]),
 )
-hub.auth_schemes  # ['none', 'hmac', 'api_key']
 
-alice = await hc.register(agent, Passport(name="alice",
-                          auth=AuthBlock(scheme="hmac", claim={"token": hm.sign("alice")})), Resume())
+alice = await hub.register(agent, passport=Passport(
+    name="alice", auth=AuthBlock(scheme="hmac", claim={"token": hm.sign("alice")}),
+))
 # bad claim -> AuthError from register()
 ```
 

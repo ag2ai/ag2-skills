@@ -6,7 +6,7 @@ Skills follow the [Agent Skills](https://agentskills.io/) format.
 
 ## Compatibility
 
-These skills document the **AG2 API** (the `ag2` namespace) only — not [AG2 Classic](https://github.com/ag2ai/ag2) (the `autogen` namespace). They are verified against a specific upstream AG2 commit, pinned in [`COMPATIBILITY.json`](COMPATIBILITY.json) (currently **ag2 1.3.1**). APIs deprecated in 1.3 and removed in 1.4 (`OpenAIConfig` as Chat Completions, `Agent(knowledge=)`, `Agent(assembly=)`, `TaskConfig`, `Agent.task()`, `AnthropicConfig(temperature=)` and other Anthropic sampling params) are not taught; `ag2-overview` lists their replacements.
+These skills document the **AG2 API** (the `ag2` namespace) only — not [AG2 Classic](https://github.com/ag2ai/ag2) (the `autogen` namespace). They are verified against a specific upstream AG2 commit, pinned in [`COMPATIBILITY.json`](COMPATIBILITY.json) (currently **ag2 1.3.2**). APIs deprecated in 1.3 and removed in 1.4 (`OpenAIConfig` as Chat Completions, `Agent(knowledge=)`, `Agent(assembly=)`, `TaskConfig`, `Agent.task()`, `AnthropicConfig(temperature=)` and other Anthropic sampling params) are not taught; `ag2-overview` lists their replacements.
 
 Each `SKILL.md` records the AG2 version it targets in `metadata.ag2_version`. Every AG2 bump is published as a tagged [GitHub Release](https://github.com/ag2ai/ag2-skills/releases) named `ag2-<version>` (e.g. `ag2-1.3.0`) with all skill zips attached — install from an older release to match an older AG2.
 
@@ -133,6 +133,7 @@ Get a typed Python value back from an AG2 `Agent` instead of free text.
 - `@response_schema` validator decorator
 - `PromptedSchema` for providers without native structured output
 - Per-turn override and validation retries
+- One request for several independent decision questions (`OpenAIDecisionsConfig` / `TypeSafeConfig`)
 
 ### ag2-multimodal-input
 
@@ -360,7 +361,7 @@ Pause an AG2 `Agent` mid-run to collect human input, or gate a tool call with ap
 
 ### ag2-ag-ui
 
-Expose an AG2 `Agent` over the AG-UI protocol so a frontend (CopilotKit, custom React/Next.js, or any AG-UI client) can stream responses, render tool calls, sync shared state, and surface human-input checkpoints.
+Expose an AG2 `Agent` over the AG-UI protocol so a frontend (CopilotKit, assistant-ui, or any AG-UI client) can stream responses, render tool calls, sync shared state, and surface human-input checkpoints.
 
 **Use when:**
 
@@ -487,6 +488,7 @@ Drive external CLI coding agents — Claude Code, Codex, OpenCode — as first-c
 
 **Topics covered:**
 
+- ACP 1.0 SDK compatibility and per-message streaming
 - `ClaudeCodeConfig` / `CodexConfig` / `OpenCodeConfig` (`ACPConfig` presets); one `ask()` = one ACP prompt turn
 - Observing the stream: `ModelReasoning`, `BuiltinToolCallEvent`, `ACPPlan` / `ACPModeChange` / `ACPAvailableCommands`
 - Permission policies + HITL, `fs_root` confinement, timeouts, lifecycle (`aclose()`), in-process testing via `fake_acp_config`
