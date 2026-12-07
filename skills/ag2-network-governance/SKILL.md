@@ -3,7 +3,7 @@ name: ag2-network-governance
 description: "Govern an AG2 multi-agent network hub-side: identity (`Passport`, `Resume`, `ObservedStat`), per-agent `Rule` (`AccessBlock`, `LimitsBlock` with nested `RateBlock` / `InboxBlock`), the swappable `HubArbiter` / `RuleBasedArbiter` / `BaseHubArbiter` (`Allow` / `Deny`) gate, `AuthRegistry` / `AuthAdapter` / `ApiKeyAuth` / `NoAuth` registration auth, channel `Expectation`s with `ExpectationEvaluator` / `Violation` and `audit` / `notify_channel` / `auto_close` handlers, the append-only `hub.audit_log` with `AUDIT_KIND_*` constants, live `HubListener` / `BaseHubListener` fan-out, `register_sweeper`, and capability track records via `TaskMirror` + `Task(owner_id=..., spec=TaskSpec(capability=...))` or `agent.ask(..., capability=...)` (replaces deprecated `agent.task`). Use for access policy, inbox caps, SLAs/timeouts, compliance trails, metrics/alerting, peer ranking by track record. Load after `ag2-network-quickstart`; for handlers, views, LLM network tools and envelopes see `ag2-network-tools-and-views`."
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.3"
+  ag2_version: "1.3.4"
 ---
 
 # AG2 Network — Governance
@@ -64,7 +64,7 @@ Auth: `await Hub.open(store, auth=AuthRegistry([ApiKeyAuth(keys={"carol": token}
 
 ## Expectations
 
-Adapter manifests declare SLAs evaluated by the sweeper (`expectation_sweep_interval`, default 10s): `consulting` auto-closes on `acks_within(30s)` / `reply_within(600s)`; `conversation` audits `max_silence(3600s)`. Built-in handlers: `audit`, `notify_channel` (posts `EV_EXPECTATION_VIOLATED`), `auto_close`. The `turn_within` / `warn` / `hide` names on discussion/workflow manifests have **no** built-in implementation, and `knobs={"expectations": ...}` is ignored. Customise by registering an adapter with your own `manifest.expectations` plus `hub.register_expectation_evaluator(...)`. See [references/expectations-audit-listeners.md](references/expectations-audit-listeners.md).
+Adapter manifests declare SLAs evaluated by the sweeper (`expectation_sweep_interval`, default 10s). In 1.3.4, `TurnWithinEvaluator` tracks the expected speaker in discussion/workflow channels, and `WarnHandler` posts `EV_EXPECTATION_VIOLATED`. Discussion's `hide` violation is audited without hiding anyone; workflow's `auto_close` closes the stalled channel. Set expectations on an adapter's manifest, not in `knobs`. See [references/expectations-audit-listeners.md](references/expectations-audit-listeners.md) for all defaults and custom evaluators/handlers.
 
 ## Audit and listeners
 

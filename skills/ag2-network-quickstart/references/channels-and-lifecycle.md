@@ -42,7 +42,7 @@ One `HubClient` per process boundary (the examples use one per agent for clarity
 | `discussion` | `NamedWindowedSummary(recent_n=max(2N, 4))` | `turn_within(120s, warn)`, `turn_within(600s, hide)` | never |
 | `workflow` | `NamedWindowedSummary(recent_n=max(2N, 4))` | `turn_within(120s, warn)`, `turn_within(600s, auto_close)` | never |
 
-`turn_within` is declared but inert by default: `Hub.open` ships evaluators only for `acks_within` / `reply_within` / `max_silence` and handlers only for `audit` / `notify_channel` / `auto_close`. Tune or add expectations via `ag2-network-governance`; views via `ag2-network-tools-and-views`.
+On stalls, `turn_within` warns the expected speaker; the longer deadline closes a workflow, but only audits a discussion (`hide` has no built-in handler). Tune expectations via `ag2-network-governance`; tune views via `ag2-network-tools-and-views`.
 
 ## `consulting` — strict 1Q1R
 
@@ -169,7 +169,7 @@ All produce one `EV_CHANNEL_CLOSED` (`event_data["reason"]`, also `ChannelMetada
 | `consulting` | after reply | early bail | yes | subclass | n/a |
 | `conversation` | never | typical | yes | canonical | n/a |
 | `discussion` | never | typical | yes | subclass | n/a |
-| `workflow` | graph | override | yes (`Finish` / `ToolCalled`) | n/a | canonical |
+| `workflow` | graph or `turn_within` stall deadline | override | yes (`Finish` / `ToolCalled`) | n/a | canonical |
 
 Prefer a close tool over a "TERMINATE" sentinel — typed, traceable on the WAL, injection-resistant. `ChannelInject` resolves to the active `Channel` during a network turn and to `None` elsewhere (import from `ag2.network` or `ag2.network.client.inject`). After a tool closes the channel, the default handler's round-end reply is rejected and logged; harmless.
 

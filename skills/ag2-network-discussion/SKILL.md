@@ -1,9 +1,9 @@
 ---
 name: ag2-network-discussion
-description: "Open an AG2 network `discussion` channel — N-party (2+) round-robin where participants speak in a fixed order, cycling until explicit close or TTL. Use for a brainstorm or panel with a fixed cast, debate in turns, or round-robin reviewers. Covers `agent_client.open(type=\"discussion\", target=[...], knobs={\"ordering\": ORDERING_ROUND_ROBIN})`, rotation order (creator first, then `target` order), `expected_next_speaker`, the `hc.can_send(...)` probe that keeps out-of-turn handlers from calling the LLM, `DiscussionState`, app-side caps and `ChannelInject` close tools, a `HumanClient` seat in the rotation, reading the transcript from `hub.read_wal` (`EV_TEXT`), and the declared-but-inert `turn_within` expectation defaults. Load after `ag2-network-quickstart`. For conditional handoffs, pipelines, or graph-driven termination use `ag2-network-workflow`."
+description: "Open an AG2 network `discussion` channel — N-party (2+) round-robin where participants speak in a fixed order, cycling until explicit close or TTL. Use for a brainstorm or panel with a fixed cast, debate in turns, or round-robin reviewers. Covers `agent_client.open(type=\"discussion\", target=[...], knobs={\"ordering\": ORDERING_ROUND_ROBIN})`, rotation order (creator first, then `target` order), `expected_next_speaker`, the `hc.can_send(...)` probe that keeps out-of-turn handlers from calling the LLM, `DiscussionState`, app-side caps and `ChannelInject` close tools, a `HumanClient` seat in the rotation, reading the transcript from `hub.read_wal` (`EV_TEXT`), and the `turn_within` stall warning and audit defaults. Load after `ag2-network-quickstart`. For conditional handoffs, pipelines, or graph-driven termination use `ag2-network-workflow`."
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.3"
+  ag2_version: "1.3.4"
 ---
 
 # AG2 Network — Discussion Adapter
@@ -24,7 +24,7 @@ Not for: conditional handoffs, once-through pipelines, or graph-driven terminati
 | Turn order | creator, then `target=[...]` order, repeating |
 | Auto-close | Never — `channel.close()`, agent close tool, or TTL |
 | Default view | `NamedWindowedSummary(recent_n=max(2N, 4))` (≈ last two cycles, each line labelled `[name]:`) |
-| Default expectations | declared `turn_within(120s, warn)`, `turn_within(600s, hide)` — inert by default (no `turn_within` evaluator ships) |
+| Default expectations | `turn_within(120s, warn)` warns; `turn_within(600s, hide)` is audit-only by default |
 | Knob | `{"ordering": ORDERING_ROUND_ROBIN}` (the only ordering shipped) |
 | Adapter tools | none (`tools_for` → `[]`, no `say`) — a turn is just the agent's reply |
 
@@ -122,7 +122,7 @@ for agent in (alice_agent, bob_agent, carol_agent):  # attach before register()
 
 - Rotation is fixed at create time; `ordering` values other than `"round_robin"` raise at create.
 - Named views label history `[bob]: ...`; small models sometimes imitate the format and write other participants' lines — tell each agent to speak only as itself.
-- Nothing stops a discussion except you: no auto-close, and the declared `turn_within` expectations don't fire by default. Always cap it.
+- The default stall expectations warn and audit, but do not close a discussion. Set an app-side cap or TTL.
 - Need "if bob mentions X, go to Y"? Switch to `workflow` — see `ag2-network-workflow`.
 
 ## Reference

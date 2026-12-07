@@ -121,7 +121,7 @@ There is no sequence field. WAL order is admission order, and `hub.read_wal(chan
 | `EV_PACKET` | `ag2.packet` | Workflow round-end text in **`body`**, plus optional `routing` and `context_updates` (`{"set": {...}, "delete": [...]}`); see `ag2-network-workflow` for packet validation and folding. |
 | `EV_CONTEXT_SET` | `ag2.context.set` | `{"set": {...}, "delete": [...]}` |
 | `EV_CHANNEL_INVITE` / `_INVITE_ACK` / `_INVITE_REJECT` / `_OPENED` / `_CLOSED` / `_EXPIRED` | `ag2.channel.*` | `_CLOSED` carries `reason` |
-| `EV_EXPECTATION_VIOLATED` | `ag2.expectation.violated` | posted by the `notify_channel` handler |
+| `EV_EXPECTATION_VIOLATED` | `ag2.expectation.violated` | posted by `notify_channel` (broadcast) or `warn` (targets violators in the channel; broadcasts if none) |
 | `EV_TASK_CANCEL_REQUEST` | `ag2.task.cancel_request` | `{"task_id", "reason"}`, sent by `tasks(action="cancel")` to the owner only |
 | `EV_TASK_CANCELLED` | `ag2.task.cancelled` | `{"task_id", "reason"}` |
 
