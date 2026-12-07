@@ -3,7 +3,7 @@ name: ag2-quickstart
 description: Build a minimal AG2 `Agent` end to end — pick a model provider config, set a prompt, call `agent.ask()`, read `reply.body`, then continue the conversation with `reply.ask()` (multi-turn). Use when the user is starting a new AG2 project, has no working `Agent` yet, needs the multi-turn chaining pattern, or asks which provider config to use. Covers `OpenAIResponsesConfig` (OpenAI default), `OpenAICompletionsConfig` (Chat Completions and OpenAI-compatible `base_url` endpoints such as vLLM / LM Studio), `AnthropicConfig`, `GeminiConfig`, `VertexAIConfig`, `BedrockConfig`, `MistralConfig`, `XAIConfig`, `ZAIConfig`, `OllamaConfig`, `DashScopeConfig`, `config.copy(...)`, per-ask `config=`, and env-var fallback for API keys. For tools see `ag2-add-custom-tool`; typed output `ag2-structured-output`; images/files `ag2-multimodal-input`; tests `ag2-testing`.
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.2"
+  ag2_version: "1.3.3"
 ---
 
 # Quickstart: build your first AG2 Agent
@@ -94,7 +94,8 @@ config = OpenAICompletionsConfig(
 
 Provider gotchas:
 - **Anthropic:** don't pass `temperature` / `top_p` / `top_k` — deprecated (removed in 1.4.0; the anthropic 2.x API rejects them). Custom `http_client=` must be an `httpx2.AsyncClient`.
-- **OpenAI reasoning:** `OpenAIResponsesConfig(reasoning={"effort": "low"})` vs `OpenAICompletionsConfig(reasoning_effort="low")`. Responses uses `max_output_tokens` (not `max_tokens`).
+- **OpenAI reasoning:** `OpenAIResponsesConfig(reasoning={"effort": "low"})` vs `OpenAICompletionsConfig(reasoning_effort="low")`. Responses uses `max_output_tokens` (not `max_tokens`). In 1.3.3, Completions reads both `reasoning_content` and `reasoning` in streamed and complete responses. When both are non-empty, it emits a `ModelReasoning` event only for `reasoning_content`.
+- **Gemini transport (1.3.3):** `ag2[gemini]` accepts `google-genai` 3.x, which defaults the Developer API to `v1`. For a `-latest` alias or a preview served only on beta, use `GeminiConfig(model="gemini-flash-latest", api_version="v1beta")`. This also applies to the Gemini Files API. For Vertex AI, custom HTTP clients and the 2.x deprecation, see [Gemini API version and HTTP client](https://github.com/ag2ai/ag2/blob/v1.3.3/website/docs/user-guide/model_configuration.mdx#gemini-api-version-and-http-client).
 - Reasoning models (`gpt-5*`, `o*`) reject `temperature`; use it on `gpt-4.1*` / Gemini.
 - **xAI (1.3.1+):** Set `guidelines=[{"type": "policy", "category": "violence", "behavior": "decline"}]` on `XAIConfig` to tighten moderation (also supports `nsfw` and `profanity`). For a per-user `safety_identifier`, pass `config=config.copy(safety_identifier=opaque_user_id)` to `ask`; use a stable, opaque identifier instead of personal data.
 

@@ -2,7 +2,7 @@
 """In-process checks for ag2.acp, both directions — no subprocess, no API keys.
 
 Run:  python scripts/test_snippets.py
-Install:  pip install "ag2[acp]==1.3.2" "agent-client-protocol==1.0.0"
+Install:  pip install "ag2[acp]==1.3.3" "agent-client-protocol==1.0.0"
 """
 
 import asyncio

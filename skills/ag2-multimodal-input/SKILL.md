@@ -3,7 +3,7 @@ name: ag2-multimodal-input
 description: Send images, audio, video, or documents into an AG2 `Agent` alongside text. Pass `ImageInput`, `AudioInput`, `VideoInput`, or `DocumentInput` as positional args to `agent.ask(...)`. Use when the user wants the agent to process non-text input — describe a photo, transcribe audio, summarise a PDF, analyse a video. Covers the per-provider support matrix (OpenAI Responses / Completions, Gemini, Anthropic, xAI, Mistral, Bedrock), the four ways to source data (URL / path / bytes / file_id), `vendor_metadata` on binary inputs for Gemini media-resolution / video clipping, OpenAI image detail and Anthropic prompt caching, Gemini YouTube URLs, and `FilesAPI` for upload lifecycle. For tools that return images see `ag2-add-custom-tool`; basic agent setup `ag2-quickstart`.
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.2"
+  ag2_version: "1.3.3"
 ---
 
 # Multimodal inputs
@@ -126,7 +126,8 @@ await files.delete(uploaded.file_id)
 
 - OpenAI: pass `purpose="assistants"`; file ids are always sent as `input_file`, so use them for **documents**, not images (send images as URL/bytes).
 - Anthropic: pass `filename=` with `file_id` — the extension picks image vs document block. `files.read()` only works for files Anthropic itself generated.
-- Gemini: `files.read()` raises `NotImplementedError`; large videos may sit in `PROCESSING` before use.
+- Gemini: `files.read()` raises `NotImplementedError`; large videos may sit in `PROCESSING` before use. `FilesAPI(config)` uses the same `GeminiConfig.api_version` and `http_client` as generation (see `ag2-quickstart` for SDK defaults).
+- Configs that inherit the default `ModelConfig.create_files_client()` raise `FilesAPIUnsupportedError` (a `NotImplementedError` subclass) when passed to `FilesAPI` in 1.3.3.
 - Mistral: uploads default to the `ocr` purpose, which is what message references need.
 - A file id from one provider raises `UnsupportedInputError` on another.
 

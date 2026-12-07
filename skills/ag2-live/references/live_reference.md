@@ -27,10 +27,12 @@ All exported from `ag2.live` (plus `LiveAgent`, `CascadeConfig`, `TTSObserver`, 
 ### Gemini (`ag2.live.gemini`)
 
 `GeminiRealTimeConfig(model, *, output=AudioOutput(), input=InputConfig(), temperature=, max_output_tokens=, config=<raw LiveConnectConfigDict>, client=google.genai.Client(...))`.
+- Gemini Live uses the SDK client's API version; `GeminiConfig(api_version=...)` only configures generation and Files. On `google-genai` 3.x the Developer API defaults to `v1`. For a Live model that requires `v1beta`, pass `client=genai.Client(http_options=types.HttpOptions(api_version="v1beta"))` (`from google import genai; from google.genai import types`).
 - Models (Literal hints): `"gemini-3.8-live"`, `"gemini-3.8-live-extended-thinking"`; older ids like `"gemini-2.5-flash-native-audio-preview-12-2025"` still work as strings.
 - `AudioOutput(voice="Kore", language_code=None)`; voices `Aoede Charon Fenrir Kore Leda Orus Puck Zephyr`. `TextOutput()` is rejected by `gemini-3.8-live` (audio-only; read the text from the transcript).
 - `InputConfig(transcribe=False, transcription_languages=..., automatic_activity_detection=..., activity_handling=..., turn_coverage=...)`.
-- Audio is fixed: **16 kHz in**, 24 kHz out → `SoundDeviceRecorder(context=ctx, sample_rate=16000)`. User speech arrives only as `TranscriptionChunkEvent`s.
+- Audio is fixed: **16 kHz in**, 24 kHz out → `SoundDeviceRecorder(context=ctx, sample_rate=16000)`.
+- With `InputConfig(transcribe=True)` on AG2 1.3.3, user speech emits a `TranscriptionChunkEvent` per non-empty transcription fragment and a `TranscriptionCompletedEvent` with the full, trimmed utterance. Gemini 3.x Live (including `gemini-3.5-live-translate-preview`) completes each fragment immediately because each already represents a final utterance. Earlier models join fragments until `finished` (if sent), `generation_complete`, `interrupted`, or `turn_complete`. A fragment arriving after that boundary is collected with the next utterance.
 
 ### ElevenLabs (`ag2.live.elevenlabs`) — key from `ELEVENLABS_API_KEY` or `client=AsyncElevenLabs(...)`; no `api_key=`
 
