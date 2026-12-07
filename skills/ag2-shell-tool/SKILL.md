@@ -1,9 +1,9 @@
 ---
 name: ag2-shell-tool
-description: Give an AG2 `Agent` the ability to run shell commands or code. Covers `SandboxShellTool` (client-side, any provider) with execution backends `LocalEnvironment`, `DockerEnvironment`, `DaytonaEnvironment`, `TenkiEnvironment`; command filtering and restricted mode (`allowed`, `blocked`, `ignore`, `readonly`); `AnthropicBashTool` (Anthropic's `bash_20250124`, executed locally by AG2); the provider-hosted `ShellTool` (OpenAI Responses only, needs `ContainerAutoEnvironment` / `ContainerReferenceEnvironment` + `NetworkPolicy`); and `SandboxCodeTool` (`run_code`). Use when the agent should execute commands, build/test code, or operate on a workspace. For provider-run code execution (`CodeExecutionTool`) and other built-in tools see `ag2-use-builtin-tools`; to gate commands behind human approval see `ag2-hitl`.
+description: Give an AG2 `Agent` the ability to run shell commands or code. Covers `SandboxShellTool` (client-side, any provider) with local, Docker, Daytona, Tenki, `E2BEnvironment` and `BoxdEnvironment` backends; command filtering and restricted mode (`allowed`, `blocked`, `ignore`, `readonly`); `AnthropicBashTool` (Anthropic's `bash_20250124`, executed locally by AG2); the provider-hosted `ShellTool` (OpenAI Responses only, needs `ContainerAutoEnvironment` / `ContainerReferenceEnvironment` + `NetworkPolicy`); and `SandboxCodeTool` (`run_code`). Use when the agent should execute commands, build/test code, or operate on a workspace. For provider-run code execution (`CodeExecutionTool`) and other built-in tools see `ag2-use-builtin-tools`; to gate commands behind human approval see `ag2-hitl`.
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.0"
+  ag2_version: "1.3.1"
 ---
 
 # Shell tools
@@ -17,7 +17,7 @@ metadata:
 | Throwaway container hosted by OpenAI, no local access | `ShellTool(environment=ContainerAutoEnvironment())` (OpenAI Responses, gpt-5.2+) |
 | A `run_code(code, language)` tool instead of raw shell | `SandboxCodeTool(env)` |
 
-All take the same backends (`LocalEnvironment`, `DockerEnvironment`, `DaytonaEnvironment`, `TenkiEnvironment`) except `ShellTool`.
+`SandboxShellTool`, `AnthropicBashTool` and `SandboxCodeTool` take an AG2 sandbox backend; `ShellTool` uses OpenAI's own container.
 
 ## Recipe — `SandboxShellTool`
 
@@ -68,7 +68,7 @@ async with DockerEnvironment(image="python:3.12-slim", network_mode="none") as e
 # container removed here; shell and run_code shared one container (workdir /workspace)
 ```
 
-`DaytonaEnvironment` (`pip install "daytona>=0.171.0,<1"`, `DAYTONA_API_KEY`) and `TenkiEnvironment` (`pip install "tenki>=1.4.0,<2"`, `TENKI_API_KEY`; workdir `/home/tenki`; use `SandboxCodeTool(env.code_environment())` because its image has `python3`, not `python`) work the same way.
+Swap Docker for a managed backend (`DaytonaEnvironment`, `TenkiEnvironment`, `E2BEnvironment`, or `BoxdEnvironment`) using the [backend matrix](references/shell_reference.md#backends) for imports, SDK installs and credentials. Use the same `async with` scope to share the sandbox between tools and clean it up. For Tenki's default image, pass `env.code_environment()` to `SandboxCodeTool` because it ships `python3`, not `python`.
 
 ## `AnthropicBashTool` and `ShellTool`
 
@@ -91,7 +91,7 @@ Parameter tables, filter order, backend matrix, custom backends (`SandboxFactory
 - **`ShellTool()` without `environment=` raises `ClientExecutedShellUnsupportedError`** — pass `ContainerAutoEnvironment()` (or use `SandboxShellTool`). Hosted shell needs **gpt-5.2 or later**; older models return 400 "Tool 'shell' is not supported".
 - **Wrong provider raises `UnsupportedToolError`** — `ShellTool` is OpenAI-only; `AnthropicBashTool` is Anthropic-only. `SandboxShellTool` works everywhere.
 - **Restricted mode surprises the model** — it still writes `ls *.py | wc -l` and may conclude "0 files". `SandboxShellTool`'s auto-description says "runs without a shell"; `AnthropicBashTool`'s fixed definition cannot, so say it in the agent prompt ("commands run without a shell: no pipes, redirects or globs").
-- **No filters on `LocalEnvironment` = arbitrary commands on your machine** (60 s timeout). Set `allowed`/`readonly`, or use Docker/Daytona/Tenki for real isolation.
+- **No filters on `LocalEnvironment` = arbitrary commands on your machine** (60 s timeout). Use `allowed`/`readonly` to narrow the command set, and an isolated backend for untrusted code.
 - **`ignore` only checks literal path words** — a program that opens paths itself (`sh -c`, `find`) is not covered.
 - **Shared hard-coded dirs race** across parallel agents — use `tempfile.mkdtemp()`.
 - **Human approval before each command** — `SandboxShellTool(env, middleware=[approval_required()])` (`from ag2.middleware import approval_required`) plus an agent `hitl_hook`; see `ag2-hitl`.

@@ -1,13 +1,13 @@
 {
-  "$comment": "Source of truth for the upstream AG2 version these skills were verified against. To see what changed upstream since, diff the pinned commit: `git -C <ag2-checkout> diff ag2_commit..main -- ag2`.",
+  "$comment": "Source of truth for the upstream AG2 version targeted by these skills. To see what changed upstream since, diff the pinned commit: `git -C <ag2-checkout> diff ag2_commit..main -- ag2`.",
   "framework": "ag2",
   "scope": "ag2",
   "scope_note": "These skills document the AG2 API (the `ag2` namespace) ONLY. They do not cover AG2 Classic (the `autogen` namespace).",
-  "ag2_version": "1.3.0",
-  "ag2_commit": "1229064a23a1e39a4c3c089bb4643a637117c8a9",
+  "ag2_version": "1.3.1",
+  "ag2_commit": "3399e3ef2e339f6c64f7fc8d27eaed09662846a4",
   "ag2_repo": "https://github.com/ag2ai/ag2",
   "verified_against_branch": "main",
-  "verified_date": "2026-11-04",
+  "verified_date": "2026-12-07",
   "python_version": "3.13",
-  "verification_method": "All 26 SKILL.md files (plus references/ and assets/) were updated against the v1.3.0 tag source and website/docs, and their example code was executed against ag2==1.3.0 with live OpenAI/Anthropic/Gemini models under `python -W always::DeprecationWarning` (no ag2 deprecation warnings). APIs deprecated in 1.3.0 and removed in 1.4.0 (OpenAIConfig as Chat Completions, Agent(knowledge=), Agent(assembly=), TaskConfig/tasks=, Agent.task(), AnthropicConfig sampling params) are only mentioned as migration notes. Not executed live: audio devices, gRPC, Daytona/Tenki sandboxes, real Claude Code/Codex ACP sessions, Bedrock/Mistral/xAI/Z.AI calls (signature-checked against source). Skill usefulness was measured with a 15-task Claude Haiku eval before and after the update."
+  "verification_method": "Reviewed changes from upstream v1.3.0 to v.1.3.1 against the tagged source and docs. Tested against ag2==1.3.1 without API keys: MCP and A2A in-process examples, MCP Apps HTML and browser CORS (including OAuth with a test verifier), AG-UI final tool reply, extended-cache metrics and span-to-eval-trace round trip, in-memory FilesAPI upload/read, xAI config and E2B/boxd constructors. The ACP smoke script returned ok with the same SDK shutdown errors as 1.3.0. No live model calls or hosted sandbox sessions were rerun."
 }

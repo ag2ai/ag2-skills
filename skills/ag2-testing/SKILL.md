@@ -1,9 +1,9 @@
 ---
 name: ag2-testing
-description: Test AG2 agents and tools without hitting a real LLM provider. Pass `TestConfig(...)` from `ag2.testing` as the agent's config (or per-`ask`) to script LLM turns — text, `ToolCallEvent(name=..., arguments=<JSON string>)`, parallel tool calls, provider exceptions — and wrap it in `TrackingConfig` to assert exactly what the model received (`config.calls[i].messages / prompt / tools / variables`). Covers pytest-asyncio setup, capturing `ToolCallEvent` / `ToolResultEvent` / `ToolErrorEvent` on a `MemoryStream`, `raise_tool_errors=False`, `ToolNotFoundError`, `Depends` / `Inject` overrides, and the multi-turn cursor rules. Use when the user is writing pytest tests for an Agent, Tool, middleware or response schema. For writing tools see `ag2-add-custom-tool`; for LLM-graded evals see `ag2-evaluation`.
+description: Test AG2 agents and tools without hitting a real LLM provider. Pass `TestConfig(...)` from `ag2.testing` as the agent's config (or per-`ask`) to script LLM turns — text, `ToolCallEvent(name=..., arguments=<JSON string>)`, parallel tool calls, provider exceptions — and wrap it in `TrackingConfig` to assert exactly what the model received (`config.calls[i].messages / prompt / tools / variables`). Covers pytest-asyncio setup, capturing `ToolCallEvent` / `ToolResultEvent` / `ToolErrorEvent` on a `MemoryStream`, `raise_tool_errors=False`, `ToolNotFoundError`, `Depends` / `Inject` overrides, multi-turn cursor rules, and `TestFilesClient` for an in-memory `FilesAPI`. Use when the user is writing pytest tests for an Agent, Tool, middleware or response schema. For writing tools see `ag2-add-custom-tool`; for LLM-graded evals see `ag2-evaluation`.
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.0"
+  ag2_version: "1.3.1"
 ---
 
 # Testing agents and tools
@@ -143,6 +143,20 @@ The re-raise is the **test double's** default (`raise_tool_errors=True`); real p
 agent.dependency_provider.override(get_production_db, lambda: "mock_db")    # Depends(...)
 await agent.ask("Read", dependencies={"pool": fake_pool}, variables={"user": "u1"})  # Inject / Variable
 ```
+
+## Test file uploads without a provider
+
+```python
+from ag2.files import FileContent, FilesAPI
+from ag2.testing import TestConfig, TestFilesClient
+
+async def test_upload_report():
+    files = FilesAPI(TestConfig(files=TestFilesClient()))
+    uploaded = await files.upload(data=b"report", filename="report.txt")
+    assert await files.read(uploaded.file_id) == FileContent(name="report.txt", data=b"report")
+```
+
+In 1.3.1+, files uploaded to this client can be read, listed and deleted in memory. Use a fresh `TestFilesClient()` per test; provider-specific upload options aren't validated.
 
 ## Multi-turn cursor rules
 

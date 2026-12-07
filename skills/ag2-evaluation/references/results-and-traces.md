@@ -37,7 +37,7 @@ result = await run_agent(suite, agent=agent, scorers=scorers,
 assert result.aggregates.budget_violations == 0
 ```
 
-Tokens come from `UsageEvent` (schema 0.2): sub-agent, compaction and aggregation spend all count.
+Tokens come from `UsageEvent` (schema 0.2): sub-agent, compaction and aggregation spend all count. In 1.3.1, span-to-trace conversion preserves `cache_creation_extended_input_tokens` on event usage when reported; `Trace.tokens` still aggregates all writes in `cache_creation`, with no separate extended total.
 
 ## `run_agent` knobs
 

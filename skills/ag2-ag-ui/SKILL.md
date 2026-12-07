@@ -3,7 +3,7 @@ name: ag2-ag-ui
 description: "Expose an AG2 `Agent` over the AG-UI 1.0 protocol (`ag-ui-protocol>=1.0`) so a web frontend (CopilotKit, `@ag-ui/client` HttpAgent, custom React/Next.js) or a CopilotKit Channel (Slack etc.) can stream text, render backend and frontend tool calls, sync shared state, see delegations, and answer human-in-the-loop interrupts. Covers `AGUIStream(agent)` with `stream.dispatch(...)` in FastAPI or `stream.build_asgi()` as a Starlette route, `read_run_input` (tolerant body parsing), `stream.capabilities()`, the `RunAgentInput` body (`threadId`/`runId`/`messages`/`state`/`context`/`tools`/`resume`), emitted events (`TEXT_MESSAGE_CHUNK`, `TEXT_MESSAGE_START/CONTENT/END`, `TOOL_CALL_*`, `STATE_SNAPSHOT`, `SUBAGENT_*`, `RUN_FINISHED` outcomes), interrupts/`resume`, `Retention`, `require_resume_proof`. For A2A interop see `ag2-a2a`; MCP `ag2-mcp`; IDE agents `ag2-acp`."
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.0"
+  ag2_version: "1.3.1"
 ---
 
 # AG-UI integration (AG-UI 1.0)
@@ -83,7 +83,7 @@ curl -N -X POST http://127.0.0.1:8000/chat -H "Content-Type: application/json" -
 - `tools: [{"name", "description", "parameters": <JSON schema>}]` are **frontend tools**.
 - Omit `protocolVersion` → treated as pre-1.0 (tool results downgraded to strings); major `2.x` → lone `RUN_ERROR` `UNSUPPORTED_PROTOCOL_VERSION`.
 
-## Events actually emitted (verified, AG2 1.3.0)
+## Event sequences
 
 Streaming is optional — `AGUIStream` works with either. For a chat UI, set `streaming=True` on the model config (e.g. `OpenAIResponsesConfig(model=..., streaming=True)`) so text renders token by token; without it the whole reply arrives as one chunk.
 
@@ -92,6 +92,7 @@ Streaming is optional — `AGUIStream` works with either. For a chat UI, set `st
 | Plain reply, non-streaming model | `RUN_STARTED → TEXT_MESSAGE_CHUNK → RUN_FINISHED` |
 | Model config `streaming=True` | `RUN_STARTED → TEXT_MESSAGE_START → TEXT_MESSAGE_CONTENT×n → TEXT_MESSAGE_END → RUN_FINISHED` |
 | Backend tool | `TOOL_CALL_START → TOOL_CALL_ARGS → TOOL_CALL_END → TOOL_CALL_RESULT` then text |
+| Backend tool returning `ToolResult(..., final=True)` | After `TOOL_CALL_RESULT`, non-empty final text appears as `TEXT_MESSAGE_CHUNK` before `RUN_FINISHED` (1.3.1+) |
 | Frontend tool (from `tools`) | `RUN_STARTED → TOOL_CALL_CHUNK → RUN_FINISHED` with `outcome: {"type":"success","pendingToolCallIds":[...]}`; client runs it and posts a new run with the assistant `toolCalls` + `role:"tool"` message |
 | Reasoning | `REASONING_START`, `REASONING_MESSAGE_START/CONTENT/END`, `REASONING_END` |
 | State changed | `STATE_SNAPSHOT` (client state + server variables) at start/end when different |

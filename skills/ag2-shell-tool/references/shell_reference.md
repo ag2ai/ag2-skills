@@ -62,8 +62,12 @@ ShellTool(environment=ContainerReferenceEnvironment(container_id="cntr_..."))  #
 | `DockerEnvironment(*, image="python:3.12-slim", env_vars=None, timeout=60, network_mode="none", mem_limit="512m", cpu_quota=None, user=None, auto_remove=True)` | `ag2.extensions.docker` | `"docker>=6.0.0,<8"` + daemon | `/workspace` | no `ag2[docker]` extra |
 | `DaytonaEnvironment(*, api_key=None, api_url=None, target=None, snapshot=None, image=None, env_vars=None, resources=DaytonaResources(...), timeout=60, workdir="/workspace")` | `ag2.extensions.daytona` | `"daytona>=0.171.0,<1"` | `/workspace` | hosted; reads `DAYTONA_API_KEY` / `DAYTONA_API_URL` / `DAYTONA_TARGET` |
 | `TenkiEnvironment(*, api_key=None, api_url=None, workspace_id=None, image=None, env_vars=None, resources=TenkiResources(...), timeout=60, max_duration=900, workdir="/home/tenki")` | `ag2.extensions.tenki` | `"tenki>=1.4.0,<2"` | `/home/tenki` | `TENKI_API_KEY`; pass `workspace_id` if the key sees several workspaces |
+| `E2BEnvironment(*, api_key=None, template=None, env_vars=None, timeout=60, sandbox_timeout=None, workdir="/home/user", create_options=None)` | `ag2.extensions.e2b` | `"e2b>=2.0.0,<3"` | `/home/user` | `E2B_API_KEY`; `sandbox_timeout` sets the server-side lifetime (SDK default: 300 s) |
+| `BoxdEnvironment(*, api_key=None, base_url=None, region=None, name=None, image=None, env_vars=None, labels=None, resources=None, isolated=True, timeout=60, delete_after=3600, workdir="/home/boxd")` | `ag2.extensions.boxd` | `"boxd>=0.3.0,<1"` | `/home/boxd` | `BOXD_API_KEY`; optional `BOXD_REGION`; `delete_after` is a cleanup backstop, not a substitute for closing |
 
-Use container backends as `async with env:` to scope the sandbox; it is otherwise created lazily on the first call and cleaned up at exit. One env can back both `SandboxShellTool(env)` and `SandboxCodeTool(env)` — they share files. `Variable(...)` markers are accepted for Docker `image`/`env_vars`/`network_mode`, Daytona `api_key`/`api_url`/`target`/`image`/`snapshot`/`env_vars`, Tenki `api_key`/`api_url`/`workspace_id`/`image`/`env_vars`.
+Use isolated backends as `async with env:` to scope creation and cleanup; one env can back both `SandboxShellTool(env)` and `SandboxCodeTool(env)` so the tools share files. E2B and boxd are new in 1.3.1 and ship `python` in their default images. `Variable(...)` markers are accepted for Docker `image`/`env_vars`/`network_mode`, Daytona `api_key`/`api_url`/`target`/`image`/`snapshot`/`env_vars`, Tenki `api_key`/`api_url`/`workspace_id`/`image`/`env_vars`, E2B `api_key`/`template`/`env_vars`, and boxd `api_key`/`base_url`/`region`/`name`/`image`/`env_vars`/`labels`.
+
+E2B and boxd reuse the same sandbox within one environment instance when the resolved settings match, even across conversations. Use a separate environment instance per tenant or trust boundary.
 
 ## `SandboxCodeTool(environment, *, languages=("python", "bash"), runners=None, name="run_code", ...)`
 
@@ -81,4 +85,4 @@ SandboxCodeTool(tenki_env.code_environment())   # Tenki ships the right runner
 
 Implement `ag2.tools.sandbox.SandboxFactory` (`open(context)` async context manager yielding a `Sandbox`). If its working directory is not `/workspace`, also implement `ag2.tools.sandbox.WorkdirAware` (a `workdir: PurePosixPath` property) so `SandboxShellTool` tells the model the right directory before any sandbox opens.
 
-Upstream: `website/docs/user-guide/tools/{local_shell,code_execution,builtin_tools}.mdx`, `website/docs/user-guide/extensions/tenki.mdx`.
+Upstream: `website/docs/user-guide/tools/{local_shell,code_execution,builtin_tools}.mdx`, `website/docs/user-guide/extensions/{tenki,e2b,boxd}.mdx`.
