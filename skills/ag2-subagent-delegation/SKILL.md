@@ -3,7 +3,7 @@ name: ag2-subagent-delegation
 description: "Delegate work from one AG2 `Agent` to explicit worker agents exposed as tools via `Agent.as_tool()` / `subagent_tool()` (blocking), `background_agent_tool()` (fire-and-forget) or `dynamic_agent()` (LLM-composed workers). Covers parallel fan-out (several delegate calls in one model response), a shared concurrency cap via one function tool middleware, observing which worker ran (`TaskStarted`/`TaskCompleted` with `agent_name`/`path`, `@observer(ChildEvent)` + `event.source_event`), tree-wide usage via `reply.usage()`, scoped variables across workers (`Scope`, `ScopedValue`, `ScopeError`), and sub-task streams (`persistent_stream`, shared `Stream`, factories). Replaces the deprecated `TaskConfig` / `tasks=` / `run_subtask(s)` (removed in 1.4.0). For agents collaborating through a registry, channels and governance use `ag2-network-quickstart`; for event plumbing see `ag2-observers-and-alerts`."
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.4"
+  ag2_version: "1.4.0"
 ---
 
 # Subagent delegation
@@ -14,7 +14,7 @@ metadata:
 - "Fan out then collect" — independent sub-questions that should run concurrently.
 - "Which worker ran?" — observe delegations, their tool calls and token spend from the parent.
 
-> `TaskConfig`, `Agent(tasks=...)` and auto-injected `run_subtask` / `run_subtasks` are **deprecated in 1.3.0, removed in 1.4.0**. Build workers explicitly (below). Migration table: `references/delegation_tree.md`.
+> AG2 1.4 removes `TaskConfig`, `Agent(tasks=...)`, `Agent.tasks` and the auto-injected `run_subtask` / `run_subtasks`. Build workers explicitly and update prompts to use their tool names. See the [migration table](references/delegation_tree.md).
 
 ## Recipe — explicit workers
 
@@ -42,7 +42,7 @@ print(reply.body)
 
 - The LLM sees `task_{agent.name}` with params `objective` (required) and `context` (optional). Override with `name=`.
 - `as_tool(description=..., name=None, stream=None, middleware=())`. `description` is required.
-- **Workers inherit nothing**: pass `config=`, `prompt=`, `tools=` to each worker yourself.
+- Set each worker's `config=`, `prompt=` and `tools=` explicitly. Dependencies and eligible scoped variables propagate separately; see the [delegation reference](references/delegation_tree.md).
 - Each call runs the worker on a **fresh stream** (no history between calls); the same worker Agent object is reused.
 
 ## Parallel execution and a shared concurrency cap

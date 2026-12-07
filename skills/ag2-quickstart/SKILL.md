@@ -3,7 +3,7 @@ name: ag2-quickstart
 description: Build a minimal AG2 `Agent` end to end — pick a model provider config, set a prompt, call `agent.ask()`, read `reply.body`, then continue the conversation with `reply.ask()` (multi-turn). Use when the user is starting a new AG2 project, has no working `Agent` yet, needs the multi-turn chaining pattern, or asks which provider config to use. Covers `OpenAIResponsesConfig` (OpenAI default), `OpenAICompletionsConfig` (Chat Completions and OpenAI-compatible `base_url` endpoints such as vLLM / LM Studio), `AnthropicConfig`, `GeminiConfig`, `VertexAIConfig`, `BedrockConfig`, `MistralConfig`, `XAIConfig`, `ZAIConfig`, `OllamaConfig`, `DashScopeConfig`, `config.copy(...)`, per-ask `config=`, and env-var fallback for API keys. For tools see `ag2-add-custom-tool`; typed output `ag2-structured-output`; images/files `ag2-multimodal-input`; tests `ag2-testing`.
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.4"
+  ag2_version: "1.4.0"
 ---
 
 # Quickstart: build your first AG2 Agent
@@ -23,7 +23,7 @@ metadata:
 > pip install "ag2[openai]"   # swap in the provider/extra you used
 > ```
 >
-> If you cannot run commands, state the exact `pip install` command. For a multi-file project also add a `requirements.txt`, e.g. `ag2[openai]>=1.3.1`.
+> If you cannot run commands, state the exact `pip install` command. For a multi-file project also add a `requirements.txt`, e.g. `ag2[openai]==1.4.0`.
 
 Without the matching extra a config raises `ImportError: ... Install with pip install "ag2[<provider>]"`.
 
@@ -41,9 +41,9 @@ Without the matching extra a config raises `ImportError: ... Install with pip in
 | Ollama (local) | `ollama` | — | `OllamaConfig` |
 | DashScope (Qwen) | `dashscope` | `DASHSCOPE_API_KEY` | `DashScopeConfig` |
 
-All live in `ag2.config`. Load keys from a project-root `.env` with `from dotenv import load_dotenv; load_dotenv()`.
+All live in `ag2.config`. For the bundled starters or `.env` loading, also install `python-dotenv`; then use `from dotenv import load_dotenv; load_dotenv()`.
 
-> **Migration note:** `OpenAIConfig` is deprecated in 1.3.0 (emits `DeprecationWarning`) and becomes an alias of `OpenAIResponsesConfig` in 1.4.0. Don't write new code with it.
+> **Migrating OpenAI code:** `OpenAIConfig` now aliases `OpenAIResponsesConfig`. Use `OpenAICompletionsConfig` to keep Chat Completions (including audio `BinaryInput` with a supported model). When migrating to Responses, replace `max_completion_tokens=` with `max_output_tokens=` and `reasoning_effort=` with `reasoning={"effort": ...}`. Responses requests default to `store=True`; set `store=False` to avoid requesting response storage.
 
 ## 60-second recipe
 
@@ -93,9 +93,10 @@ config = OpenAICompletionsConfig(
 ```
 
 Provider gotchas:
-- **Anthropic:** don't pass `temperature` / `top_p` / `top_k` — deprecated (removed in 1.4.0; the anthropic 2.x API rejects them). Custom `http_client=` must be an `httpx2.AsyncClient`.
+- **Anthropic:** `ag2[anthropic]` requires `anthropic>=2,<3`. Remove `temperature`, `top_p` and `top_k` (no longer accepted). Custom `http_client=` must be an `httpx2.AsyncClient`.
 - **OpenAI reasoning:** `OpenAIResponsesConfig(reasoning={"effort": "low"})` vs `OpenAICompletionsConfig(reasoning_effort="low")`. Responses uses `max_output_tokens` (not `max_tokens`). In 1.3.3, Completions reads both `reasoning_content` and `reasoning` in streamed and complete responses. When both are non-empty, it emits a `ModelReasoning` event only for `reasoning_content`.
-- **Gemini transport (1.3.3):** `ag2[gemini]` accepts `google-genai` 3.x, which defaults the Developer API to `v1`. For a `-latest` alias or a preview served only on beta, use `GeminiConfig(model="gemini-flash-latest", api_version="v1beta")`. This also applies to the Gemini Files API. For Vertex AI, custom HTTP clients and the 2.x deprecation, see [Gemini API version and HTTP client](https://github.com/ag2ai/ag2/blob/v1.3.3/website/docs/user-guide/model_configuration.mdx#gemini-api-version-and-http-client).
+- **Gemini transport:** `ag2[gemini]` requires `google-genai>=3.2,<4`, which defaults the Developer API to `v1`. For an alias or preview served only on beta, use `GeminiConfig(model="gemini-flash-latest", api_version="v1beta")`. This also applies to the Gemini Files API. See [Gemini API version and HTTP client](https://github.com/ag2ai/ag2/blob/v1.4.0/website/docs/user-guide/model_configuration.mdx#gemini-api-version-and-http-client) for Vertex AI and custom HTTP clients.
+- **Mistral:** `ag2[mistral]` requires `mistralai>=3.9,<4`.
 - Reasoning models (`gpt-5*`, `o*`) reject `temperature`; use it on `gpt-4.1*` / Gemini.
 - **xAI (1.3.1+):** Set `guidelines=[{"type": "policy", "category": "violence", "behavior": "decline"}]` on `XAIConfig` to tighten moderation (also supports `nsfw` and `profanity`). For a per-user `safety_identifier`, pass `config=config.copy(safety_identifier=opaque_user_id)` to `ask`; use a stable, opaque identifier instead of personal data.
 
@@ -130,7 +131,7 @@ reply = await agent.ask("Hello!", config=OpenAIResponsesConfig(model="gpt-4.1-mi
 ## Going deeper
 
 - Starters: `assets/hello_agent.py`, `assets/multi_turn.py`.
-- Full provider reference (Vertex auth, Bedrock auth, `extra_body`, `httpx2` clients, OpenAI Decisions / TypeSafe): `website/docs/user-guide/model_configuration.mdx`.
+- Full provider reference (Vertex auth, Bedrock auth, `extra_body`, `httpx2` clients, OpenAI Decisions / Gemini Decisions / TypeSafe): `website/docs/user-guide/model_configuration.mdx`.
 - Agent API (events, streaming, HITL): `website/docs/user-guide/agents.mdx`; prompts: `system_prompts.mdx`.
 
 ## Common pitfalls
