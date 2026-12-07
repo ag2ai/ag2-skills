@@ -55,7 +55,7 @@ class DiscussionState:
     turn_count: int = 0
 ```
 
-`participant_order` is fixed at create time (sorted by `Participant.order`: creator, then `target` order). After every accepted `EV_TEXT`, the index advances `(i + 1) % len(order)`. For tests/inspection only: `hub._adapter_states[channel_id]` (underscore = operator API).
+`participant_order` is fixed at create time (sorted by `Participant.order`: creator, then `target` order). After every accepted `EV_TEXT`, the index advances `(i + 1) % len(order)`. Inspect it with `hub.adapter_state(channel_id, DiscussionState)` (`DiscussionState` from `ag2.network`), or `await hc.adapter_state(channel_id, DiscussionState)` through a `HubClient`.
 
 ## Validation
 

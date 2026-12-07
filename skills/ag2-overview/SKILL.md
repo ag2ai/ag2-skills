@@ -3,7 +3,7 @@ name: ag2-overview
 description: Map of AG2 (ag2 1.3) capabilities and which sibling skill to reach for. Load first when the user mentions building with AG2 (ag2) but the specific feature isn't yet clear — agents, model config, tools, MCP, delegation/subagents, memory and context assembly, middleware, observers, structured output, HITL approval, testing, evaluation, AG-UI, A2A, ACP, realtime voice, telemetry, or multi-agent networks. Also lists the 1.3 APIs that are deprecated and removed in 1.4.
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.2"
+  ag2_version: "1.3.3"
 ---
 
 # AG2 — capability map
@@ -58,7 +58,7 @@ Per-provider table (install + env var + config class) → `ag2-quickstart`.
 | ACP — drive coding agents / serve to editors | `ag2-acp` | `ACPConfig`, `ACPAgent`, `ACPRemoteConfig` |
 | Realtime voice, STT, TTS | `ag2-live` | `LiveAgent`, `CascadeConfig`, realtime configs, transcribers, `TTSObserver` |
 
-For agent-generated cards and forms rendered by an A2UI client, see the upstream [A2UI guide](https://github.com/ag2ai/ag2/blob/v.1.3.1/website/docs/user-guide/a2ui/overview.mdx). A2UI is distinct from AG-UI; in AG2 1.3.1, `protocol_version="v1.0"` selects the stable wire format (`"version": "1.0"` in messages).
+For agent-generated cards and forms rendered by an A2UI client, see the upstream [A2UI guide](https://github.com/ag2ai/ag2/blob/v1.3.3/website/docs/user-guide/a2ui/overview.mdx). A2UI is distinct from AG-UI; `protocol_version="v1.0"` selects the stable wire format (`"version": "1.0"` in messages). For fenced JSON compatibility, see the [1.3.3 release notes](https://github.com/ag2ai/ag2/releases/tag/v1.3.3).
 
 ## Multi-agent networks
 

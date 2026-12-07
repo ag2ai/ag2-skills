@@ -1,4 +1,4 @@
-# Views, skill markdown and the envelope wire format (verified against ag2 1.3.0)
+# Views, skill markdown and the envelope wire format
 
 ## ViewPolicy
 
@@ -118,7 +118,7 @@ There is no sequence field. WAL order is admission order, and `hub.read_wal(chan
 | Constant | String | `event_data` |
 |---|---|---|
 | `EV_TEXT` | `ag2.msg.text` | `{"text": str}` |
-| `EV_PACKET` | `ag2.packet` | `{"routing": {...}, "context_updates": {"set", "delete"}, "body": str}`. This is the workflow round-end; the text is in **`body`**. |
+| `EV_PACKET` | `ag2.packet` | Workflow round-end text in **`body`**, plus optional `routing` and `context_updates` (`{"set": {...}, "delete": [...]}`); see `ag2-network-workflow` for packet validation and folding. |
 | `EV_CONTEXT_SET` | `ag2.context.set` | `{"set": {...}, "delete": [...]}` |
 | `EV_CHANNEL_INVITE` / `_INVITE_ACK` / `_INVITE_REJECT` / `_OPENED` / `_CLOSED` / `_EXPIRED` | `ag2.channel.*` | `_CLOSED` carries `reason` |
 | `EV_EXPECTATION_VIOLATED` | `ag2.expectation.violated` | posted by the `notify_channel` handler |

@@ -203,7 +203,7 @@ Conditions: implement `evaluate(state, envelope) -> bool`, set `name: ClassVar[s
 
 ## Packet execution model and idempotent tools
 
-Each `Agent.ask` round commits atomically as one `EV_PACKET`: `routing` (from `ToolCalled` match, `Handoff`, or `Finish`), `body` (reply text), reserved `context_updates`. `EV_CONTEXT_SET` from tools lands before the packet. A round with no body and no routing tool posts nothing.
+Each `Agent.ask` round commits atomically as one `EV_PACKET`: `routing` (from `ToolCalled` match, `Handoff`, or `Finish`), `body` (reply text), and optional `context_updates` (`{"set": {...}, "delete": [...]}`). When building a packet manually, pass `context_set={"stage": "draft"}` to `adapter.build_packet_envelope(...)` to set values in the same fold, before `ContextEquals` reads them. A non-null, non-object `routing` or malformed `context_updates` raises `ProtocolError` before the packet enters the WAL. Standalone `EV_CONTEXT_SET` mutations from tools still land before the packet and are validated before append. Replay ignores malformed mutations already in an older WAL. A round with no body and no routing tool posts nothing.
 
 If the agent crashes mid-packet, the channel reverts to its pre-packet state and the input is re-dispatched — **tool calls run again**. Make external side effects idempotent: idempotency keys derived from `(channel_id, round, tool_name)`, upserts instead of inserts, or gate non-idempotent tools behind HITL / single-tool rounds.
 
@@ -221,11 +221,11 @@ class WorkflowState:
     turn_count: int = 0
     pending_close_reason: str = ""
     creator_id: str = ""
-    graph_data: dict = field(default_factory=dict)
-    context_vars: dict[str, Any] = field(default_factory=dict)
+    graph_data: dict[str, Any] = field(default_factory=dict)
+    context_vars: dict[str, JsonValue] = field(default_factory=dict)  # pydantic.JsonValue
 ```
 
-`expected_next_speaker = None` means terminate. The graph is rebuilt from `graph_data` on every fold, so it survives `Hub.hydrate()`.
+Read it with `hub.adapter_state(channel_id, WorkflowState)` (`WorkflowState` from `ag2.network`), or `await hc.adapter_state(channel_id, WorkflowState)` through a `HubClient`. `expected_next_speaker = None` means terminate. The graph is rebuilt from `graph_data` on every fold, so it survives `Hub.hydrate()`.
 
 ## Plugin tools vs `attach_plugin=False`
 
