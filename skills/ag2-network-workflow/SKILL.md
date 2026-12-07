@@ -3,7 +3,7 @@ name: ag2-network-workflow
 description: Build an AG2 network `workflow` channel — the orchestrated N-party adapter driven by a declarative `TransitionGraph`. Use for conditional handoffs, pipelines (researcher → writer → editor), triage/routing, drafter ↔ reviewer feedback loops, coordinator + specialists, or migrating from classic `GroupChat` / `Agent.handoffs` / `ReplyResult`. Covers `TransitionGraph`, `Transition`, factories `TransitionGraph.sequence(...)` / `.round_robin(...)`; targets `AgentTarget`, `RoundRobinTarget`, `StayTarget`, `RevertToInitiatorTarget`, `TerminateTarget`; conditions `Always`, `FromSpeaker`, `ToolCalled`, `ContextEquals`; typed tool returns `Handoff` (route) and `Finish` (close); `set_context` / `delete_context` / `EV_CONTEXT_SET`; seeding with a `HumanClient`; reading what each agent said from `EV_PACKET` `body`; `register_target` / `register_condition`; packet retry and idempotent tools. Load after `ag2-network-quickstart`; fixed round-robin without conditions is `ag2-network-discussion`.
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.3"
+  ag2_version: "1.3.4"
 ---
 
 # AG2 Network — Workflow Adapter
@@ -113,7 +113,7 @@ Output order: `user → researcher → writer → editor`, then `closed: sequenc
 |---|---|
 | `AgentTarget(agent_id)`, `RoundRobinTarget()`, `StayTarget()`, `RevertToInitiatorTarget()`, `TerminateTarget(reason=...)` | `Always()`, `FromSpeaker(agent_id)`, `ToolCalled(tool_name)`, `ContextEquals(key, value)` (missing key == `None`) |
 
-Factories: `sequence(steps)` → `FromSpeaker(s[i]) → AgentTarget(s[i+1])`, default `TerminateTarget("sequence_complete")`. `round_robin(participants, max_turns=N)` → `Always() → RoundRobinTarget()`; always closes with `"max_turns"` (set it, or it cycles forever). `RoundRobinTarget` cycles over *every* participant — including a seeder, where it stalls waiting for the human; with a seeder, write explicit `FromSpeaker → AgentTarget` cycles instead.
+Factories: `sequence(steps)` → `FromSpeaker(s[i]) → AgentTarget(s[i+1])`, default `TerminateTarget("sequence_complete")`. `round_robin(participants, max_turns=N)` → `Always() → RoundRobinTarget()`; closes with `"max_turns"` if it reaches the cap; the stall deadline can close it sooner. `RoundRobinTarget` cycles over *every* participant — including a seeder, where it stalls waiting for the human; with a seeder, write explicit `FromSpeaker → AgentTarget` cycles instead.
 
 ## Routing from tools
 
@@ -153,7 +153,7 @@ A `Handoff`/`Finish` return wins over graph rules for that turn (first emitted w
 - `ContextEquals` is sticky — place `TerminateTarget`/`FromSpeaker` rules first or `delete_context` after use, else routing loops until `max_turns`.
 - `priority=100` means *later*, not sooner.
 - Tools may re-run if a packet is retried after a crash — make external side effects idempotent.
-- Always set `max_turns` (or a `Finish`/terminate path). The manifest declares `turn_within(120s, warn)` / `turn_within(600s, auto_close)`, but 1.3.0's `Hub.open` registers no `turn_within` evaluator, so a stuck speaker is **not** auto-closed unless you register one (`ag2-network-governance`). Default view `NamedWindowedSummary(recent_n=max(2N, 4))`.
+- Set `max_turns` or a `Finish`/terminate path for a workflow that keeps making progress. For a stalled speaker, the hub sweeper warns after 120s and closes after 600s with `reason="expectation_violated:turn_within"` (see `ag2-network-governance`). Default view: `NamedWindowedSummary(recent_n=max(2N, 4))`.
 
 ## Reference
 

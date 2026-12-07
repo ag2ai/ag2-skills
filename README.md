@@ -6,7 +6,7 @@ Skills follow the [Agent Skills](https://agentskills.io/) format.
 
 ## Compatibility
 
-These skills document the **AG2 API** (the `ag2` namespace) only — not [AG2 Classic](https://github.com/ag2ai/ag2) (the `autogen` namespace). They are verified against a specific upstream AG2 commit, pinned in [`COMPATIBILITY.json`](COMPATIBILITY.json) (currently **ag2 1.3.3**). APIs deprecated in 1.3 and removed in 1.4 (`OpenAIConfig` as Chat Completions, `Agent(knowledge=)`, `Agent(assembly=)`, `TaskConfig`, `Agent.task()`, `AnthropicConfig(temperature=)` and other Anthropic sampling params) are not taught; `ag2-overview` lists their replacements.
+These skills document the **AG2 API** (the `ag2` namespace) only — not [AG2 Classic](https://github.com/ag2ai/ag2) (the `autogen` namespace). They are verified against a specific upstream AG2 commit, pinned in [`COMPATIBILITY.json`](COMPATIBILITY.json) (currently **ag2 1.3.4**). APIs deprecated in 1.3 and removed in 1.4 (`OpenAIConfig` as Chat Completions, `Agent(knowledge=)`, `Agent(assembly=)`, `TaskConfig`, `Agent.task()`, `AnthropicConfig(temperature=)` and other Anthropic sampling params) are not taught; `ag2-overview` lists their replacements.
 
 Each `SKILL.md` records the AG2 version it targets in `metadata.ag2_version`. Every AG2 bump is published as a tagged [GitHub Release](https://github.com/ag2ai/ag2-skills/releases) named `ag2-<version>` (e.g. `ag2-1.3.0`) with all skill zips attached — install from an older release to match an older AG2.
 
@@ -491,7 +491,7 @@ Drive external CLI coding agents — Claude Code, Codex, OpenCode — as first-c
 - ACP 1.0 SDK compatibility and per-message streaming
 - `ClaudeCodeConfig` / `CodexConfig` / `OpenCodeConfig` (`ACPConfig` presets); one `ask()` = one ACP prompt turn
 - Observing the stream: `ModelReasoning`, `BuiltinToolCallEvent`, `ACPPlan` / `ACPModeChange` / `ACPAvailableCommands`
-- Permission policies + HITL, `fs_root` confinement, timeouts, lifecycle (`aclose()`), in-process testing via `fake_acp_config`
+- Permission policies + HITL (`ACPPermissionRequest` and `ApprovalChoiceMessage`), `fs_root` confinement, timeouts, lifecycle (`aclose()`), in-process testing via `fake_acp_config`
 - Serving side: `ACPAgent`, `ACPRemoteConfig`, `KiloCodeConfig`, auth providers
 
 **See also:** `ag2-a2a` / `ag2-mcp` for exposing AG2 agents *to* other systems; `ag2-hitl` for the human-approval plumbing `permission_policy="ask"` uses.

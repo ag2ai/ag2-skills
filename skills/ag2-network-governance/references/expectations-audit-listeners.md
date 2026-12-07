@@ -1,8 +1,8 @@
-# Expectations, audit log and hub listeners (verified against ag2 1.3.0)
+# Expectations, audit log and hub listeners
 
 ## Expectations
 
-The hub's expectation sweeper runs every `expectation_sweep_interval` seconds (default 10; `0` disables the loop). Each tick evaluates `metadata.manifest.expectations` on every active channel, dedupes per `(channel, expectation index, violator)`, fans `on_expectation_fired` out to listeners (the `AuditLog` writes `AUDIT_KIND_EXPECTATION_VIOLATED` here), then calls the handler named by `on_violation`. Unknown evaluator or handler names are silently skipped.
+The hub's expectation sweeper runs every `expectation_sweep_interval` seconds (default 10; `0` disables the loop). Each tick evaluates `metadata.manifest.expectations`, dedupes per `(channel, expectation index, violator, turn key)`, fans `on_expectation_fired` out to listeners (the `AuditLog` writes `AUDIT_KIND_EXPECTATION_VIOLATED` here), then calls the handler named by `on_violation`. An unknown evaluator is skipped. An unknown handler still leaves an audit record but takes no action; registering it later applies to future violations, not ones that already fired.
 
 Built-in evaluators (`default_evaluators()`):
 
@@ -11,6 +11,7 @@ Built-in evaluators (`default_evaluators()`):
 | `acks_within` | `AcksWithinEvaluator` | 30 | channel still `PENDING` and invitees haven't acked |
 | `reply_within` | `ReplyWithinEvaluator` | 600 | `ACTIVE`; a participant addressed by `EV_TEXT` hasn't replied |
 | `max_silence` | `MaxSilenceEvaluator` | 3600 | `ACTIVE`; no content envelope from anyone |
+| `turn_within` | `TurnWithinEvaluator` | 600 | `ACTIVE`; the expected speaker missed their deadline, measured from `EV_CHANNEL_OPENED` for the first turn or the envelope that handed them the turn thereafter |
 
 Built-in handlers (`default_handlers()`):
 
@@ -18,9 +19,10 @@ Built-in handlers (`default_handlers()`):
 |---|---|---|
 | `audit` | `AuditHandler` | no-op (the audit record is already written by the listener fan-out) |
 | `notify_channel` | `NotifyChannelHandler` | posts `EV_EXPECTATION_VIOLATED` to the channel |
+| `warn` | `WarnHandler` | posts `EV_EXPECTATION_VIOLATED` to violators who are channel participants; broadcasts if none are participants or the violation is channel-wide |
 | `auto_close` | `AutoCloseHandler` | closes the channel, `reason="expectation_violated:<name>"` |
 
-Adapter defaults: `consulting` = `acks_within(30, auto_close)` + `reply_within(600, auto_close)`; `conversation` = `max_silence(3600, audit)`; `discussion` = `turn_within(120, warn)` + `turn_within(600, hide)`; `workflow` = `turn_within(120, warn)` + `turn_within(600, auto_close)`. **No `turn_within` evaluator and no `warn` / `hide` handler ship**, so the discussion/workflow defaults are inert until you register them.
+Adapter defaults: `consulting` = `acks_within(30, auto_close)` + `reply_within(600, auto_close)`; `conversation` = `max_silence(3600, audit)`; `discussion` = `turn_within(120, warn)` + `turn_within(600, hide)`; `workflow` = `turn_within(120, warn)` + `turn_within(600, auto_close)`. No `hide` handler ships, so that violation is audited and the discussion stays active.
 
 ### Custom expectations (executed)
 
@@ -50,7 +52,7 @@ hub.register_expectation_evaluator(TooManyMessages())
 # hub.register_violation_handler(obj)  # obj.name + async handle(self, hub, channel_id, violation)
 ```
 
-`Violation(expectation, violator_ids=[], detail={})` — `expectation` is the `Expectation` object; there is no `channel_id` field. Empty `violator_ids` = channel-wide.
+`ExpectationContext.expected_turn` is the adapter's `ExpectedTurn` or `None`. Set `Violation.turn_key` to the triggering envelope ID for a turn-scoped evaluator so the same participant can violate again on a later turn (`None` for the opening turn or a non-turn-scoped evaluator). Empty `violator_ids` means channel-wide; `Violation` has no `channel_id` field.
 
 Deterministic tests: `Hub.open(store, expectation_sweep_interval=0, clock=fake_clock)` then `await hub._expectation_tick()` (test entry point, leading underscore by convention).
 

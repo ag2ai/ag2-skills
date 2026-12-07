@@ -1,9 +1,9 @@
 ---
 name: ag2-ag-ui
-description: "Expose an AG2 `Agent` over the AG-UI 1.0 protocol (`ag-ui-protocol>=1.0`) so a web frontend (CopilotKit, assistant-ui, `@ag-ui/client` HttpAgent) or a CopilotKit Channel (Slack etc.) can stream text, render backend and frontend tool calls, sync shared state, see delegations, and answer human-in-the-loop interrupts. Covers `AGUIStream(agent)` with `stream.dispatch(...)` in FastAPI or `stream.build_asgi()` as a Starlette route, `read_run_input` (tolerant body parsing), `stream.capabilities()`, the `RunAgentInput` body (`threadId`/`runId`/`messages`/`state`/`context`/`tools`/`resume`), emitted events (`TEXT_MESSAGE_CHUNK`, `TEXT_MESSAGE_START/CONTENT/END`, `TOOL_CALL_*`, `STATE_SNAPSHOT`, `SUBAGENT_*`, `RUN_FINISHED` outcomes), interrupts/`resume`, `Retention`, `require_resume_proof`. For A2A interop see `ag2-a2a`; MCP `ag2-mcp`; IDE agents `ag2-acp`."
+description: "Expose an AG2 `Agent` over the AG-UI 1.0 protocol (`ag-ui-protocol>=1.0`) so a web frontend (CopilotKit, assistant-ui, `@ag-ui/client` HttpAgent) or a CopilotKit Channel (Slack etc.) can stream text, render backend and frontend tool calls, sync shared state, see delegations, and answer human-in-the-loop interrupts. Covers `AGUIStream(agent)` with `stream.dispatch(...)` in FastAPI or `stream.build_asgi()` as a Starlette route, `read_run_input` (tolerant body parsing), `stream.capabilities()`, the `RunAgentInput` body (`threadId`/`runId`/`messages`/`state`/`context`/`tools`/`resume`), emitted events (`TEXT_MESSAGE_CHUNK`, `TEXT_MESSAGE_START/CONTENT/END`, `TOOL_CALL_*`, `STATE_SNAPSHOT`, `SUBAGENT_*`, `RUN_FINISHED` outcomes), interrupts/`resume` (including structured approval choices), `Retention`, `require_resume_proof`. For A2A interop see `ag2-a2a`; MCP `ag2-mcp`; IDE agents `ag2-acp`."
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.3"
+  ag2_version: "1.3.4"
 ---
 
 # AG-UI integration (AG-UI 1.0)
@@ -114,6 +114,10 @@ A tool calling `await context.input("Book LH441? (yes/no)")` on an agent **witho
 → `RUN_STARTED → TOOL_CALL_RESULT → TEXT_MESSAGE_CHUNK → RUN_FINISHED`. `"status": "cancelled"` stops the turn. Tools wrapped in `approval_required()` interrupt with `reason: "tool_call"` + `toolCallId`; answer `payload: true/false`. With a `hitl_hook` (agent or `dispatch`) no interrupt is emitted.
 
 Ops: held turns live in one process → **route by `threadId` (sticky)**; restarts drop them. Tune `AGUIStream(agent, retention=Retention(ttl=900.0, max_held=128), require_resume_proof=False)`. Call `await stream.aclose()` on shutdown (or `async with stream:`). Refusals: `RUN_ERROR` codes `INTERRUPT_NOT_COVERED` / `INTERRUPT_NOT_PROVEN` / `INTERRUPT_PAYLOAD_REFUSED`.
+
+### Structured approval choices (1.3.4)
+
+When `ToolApprovalRequest.choices` is non-empty (e.g. ACP permissions), the interrupt's `responseSchema` adds an object branch whose `properties.choice.oneOf` lists offered values as labelled constants (`const` / `title`). Render the labels and send `payload: {"choice": "<offered value>"}` in the same resume entry. This produces an `ApprovalChoiceMessage`; an unoffered value is refused (`INTERRUPT_PAYLOAD_REFUSED`). Boolean and string payloads still answer in words, even if the string matches a choice value. Plain `approval_required()` still offers only the yes/no schema.
 
 ## Frontends
 
