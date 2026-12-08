@@ -5,7 +5,8 @@ Run:  python scripts/test_snippets.py   (needs `pip install "ag2[mcp]"`)
 
 Covers: the `ask` tool, the conversation handle, prompts, resources, a
 deterministic `@mcp_tool` reading `MCPRequestContext`, a `Resolve(Elicit)`
-parameter answered by the test client, and the HTTP transport via testing.serve.
+parameter answered by the test client, MCP App HTML (built-in vs SDK runtime),
+and the HTTP transport via testing.serve.
 """
 
 import asyncio
@@ -17,6 +18,7 @@ from pydantic import BaseModel
 from ag2 import Agent
 from ag2.mcp import (
     Elicit,
+    MCPApp,
     MCPRequestContext,
     MCPServer,
     Prompt,
@@ -58,11 +60,14 @@ def render_review(args: dict[str, str]) -> list[PromptMessage]:
 
 async def main() -> None:
     agent = Agent(name="assistant", prompt="p", config=TestConfig("Hello from the agent!"))
+    card = "<div>Product card</div>"
+    sdk_card = card + '<script type="module">import { App } from "@modelcontextprotocol/ext-apps";</script>'
     server = MCPServer(
         agent,
         name="assistant-mcp",
         instructions="Ask me anything.",
         tools=[paint, whoami],
+        apps=[MCPApp("ui://shop/card", card), MCPApp("ui://shop/sdk-card", sdk_card)],
         prompts=[
             Prompt(
                 name="code_review",
@@ -104,6 +109,11 @@ async def main() -> None:
         assert res.contents[0].text == '{"env": "prod"}'
         res = await session.read_resource("greet://Ada")
         assert res.contents[0].text == "hi Ada"
+
+        default_app = await session.read_resource("ui://shop/card")
+        assert card in default_app.contents[0].text and "ag2ui" in default_app.contents[0].text
+        sdk_app = await session.read_resource("ui://shop/sdk-card")
+        assert sdk_app.contents[0].text == sdk_card
 
     # HTTP transport in memory (initialize handshake + mcp-session-id).
     async with serve(server) as client:

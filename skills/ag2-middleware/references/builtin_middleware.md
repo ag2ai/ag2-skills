@@ -1,4 +1,4 @@
-# Built-in middleware reference (AG2 1.3.0)
+# Built-in middleware reference (AG2 1.3.1)
 
 Everything below imports from `ag2.middleware` (`TelemetryMiddleware` / `MetricsMiddleware` need the `tracing` / `metrics` extras; without them the names exist but raise a missing-dependency error when used).
 
@@ -28,6 +28,8 @@ Character-estimate token budget trim. Safety net, not a meter. Also a target, no
 ## `MetricsMiddleware(registry: CollectorRegistry)` — `pip install "ag2[metrics]"`
 
 Prometheus counters/histograms: `ag2_agent_turns_total`, `ag2_llm_calls_total`, `ag2_llm_tokens_total`, `ag2_tool_calls_total`, `ag2_human_input_requests_total`, `ag2_*_duration_seconds`. Create **one per `CollectorRegistry`** and reuse it across agents (a second one on the same registry raises `ValueError`).
+
+In 1.3.1, `ag2_llm_tokens_total{token_type="cache_creation_extended_input"}` tracks extended cache writes. This is a subset of `token_type="cache_creation_input"`; don't add the series together. See `ag2-telemetry` for the corresponding trace attribute.
 
 ```python
 from prometheus_client import CollectorRegistry, start_http_server
@@ -59,7 +61,7 @@ Conditions compose with `&`, `|`, `~`; a bare event class is accepted.
 
 ## `statusbar_middleware(func=None, *, persist=False)`
 
-Decorator/factory. Calls `func` (sync or async, DI: `Context`, `Variable`, `Inject`, `Depends`) before **every** model call — including after tool rounds — and appends the returned `Input` / `list[Input]` to that request. `None` or `[]` skips. Not stored in history unless `persist=True` (then a `StatusObservation` is published). Typical: remaining attempts, plan progress, recovery hints computed from `context.stream.history.where(...)`. Upstream guide: `website/docs/user-guide/status_bars.mdx`.
+Decorator/factory. Calls `func` (sync or async, DI: `Context`, `Variable`, `Inject`, `Depends`) before **every** model call — including after tool rounds — and appends the returned `Input` / `list[Input]` to that request. `None` or `[]` skips. Not stored in history unless `persist=True` (then a `StatusObservation` is published). Typical: remaining attempts, plan progress, recovery hints computed from `context.stream.history.where(...)`. Upstream: `website/docs/user-guide/status_bars.mdx` for the API, `examples/status_middleware_usecases/` for executable examples (progress, recovery, retry snapshots).
 
 ## `HaltCheckMiddleware` + `AssemblerMiddleware`
 

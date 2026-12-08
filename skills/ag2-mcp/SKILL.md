@@ -3,7 +3,7 @@ name: ag2-mcp
 description: "Serve an AG2 `Agent` as an MCP server (mcp SDK 2.x) for Claude Desktop, Cursor, the MCP Inspector or any MCP client, and consume an external MCP server from an agent. Server side: `MCPServer(agent)` exposes `Agent.ask()` as one `ask` tool with conversation handles, over stdio (`run_stdio()`) or streamable HTTP (it is an ASGI app for uvicorn); deterministic `@mcp_tool` tools with `MCPRequestContext` and `Resolve`/`Elicit`/`Sample`/`ListRoots` resolved params; `Prompt`/`PromptArgument`/`PromptMessage`, `Resource`/`ResourceTemplate`, `MCPApp` (MCP Apps UI); `SessionConfig`, `TransportConfig`/`TransportSecuritySettings`, `elicitation_policy`, `AskContext`/`ContextProvider`, OAuth2 `security=`, `RequestStateSecurity`, in-process `ag2.mcp.testing.connect`/`serve`. Client side: `MCPToolkit` with `MCPServerConfig`/`MCPStdioServerConfig`/`MCPAnswerPolicy`. For provider-side `MCPServerTool` and other shipped tools see `ag2-use-builtin-tools`; for A2A/ACP/AG-UI see `ag2-a2a`, `ag2-acp`, `ag2-ag-ui`."
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.0"
+  ag2_version: "1.3.1"
 ---
 
 # AG2 + MCP: serve an agent, consume a server
@@ -69,7 +69,7 @@ app = MCPServer(agent, path="/mcp")          # endpoint at http://host:8000/mcp
 uvicorn.run(app, host="127.0.0.1", port=8000)
 ```
 
-HTTP-only knobs: `path="/mcp"`, `stateless=False`, `json_response=False`, `security=None`, `transport=TransportConfig(...)` (body-size cap, DNS-rebinding `TransportSecuritySettings`, MCP-session caps; see reference).
+HTTP-only knobs: `path="/mcp"`, `stateless=False`, `json_response=False`, `security=None`, `transport=TransportConfig(...)` (body-size cap, DNS-rebinding `TransportSecuritySettings`, MCP-session caps; see reference). For a host connecting directly from a browser, use the [CORS recipe](references/serving_reference.md#direct-browser-connections).
 
 ## The `ask` tool and conversations
 
@@ -133,11 +133,11 @@ print(reply.body)
 - `stateless=True` + `TransportConfig(mcp_session_idle_timeout=<non-default>)` → `ValueError`.
 - Conversations and paused runs live in one process: behind a load balancer use sticky routing; share `RequestStateSecurity(keys=[...])` across replicas.
 - `mcp.MCPDeprecationWarning` ("logging capability is deprecated") on the server comes from the mcp SDK when `stream_progress=True` forwards tool events as log messages — harmless; `stream_progress=False` silences it.
-- `MCPApp` (MCP Apps) vs `ag2.mcp_ui` (MCP-UI, `ag2[mcp-ui]`) are alternatives — pick by host.
+- Use `MCPApp` for new embedded UIs. Keep `ag2.mcp_ui` (MCP-UI, `ag2[mcp-ui]`) for legacy hosts that render only MCP-UI resources.
 
 ## Reference
 
 - `references/serving_reference.md` — constructor tables, prompts/resources, `@mcp_tool` + `MCPRequestContext` + resolvers, `MCPApp`, OAuth2 security, `TransportConfig`, `AskContext`, pausing/ops, errors.
-- `scripts/test_snippets.py` — in-process tests of every server feature above (no keys).
+- `scripts/test_snippets.py` — in-process tests of `ask`, prompts, resources, elicitation, MCP App HTML and the HTTP handshake (no keys).
 - `scripts/serve_and_consume.py` — uvicorn in-process + raw `mcp.client.Client` + `MCPToolkit` agent (needs `OPENAI_API_KEY`).
 - Upstream: `website/docs/user-guide/tools/{serving_mcp,mcp_servers,mcp_apps,mcp_ui}.mdx`; source `ag2/mcp/`, `ag2/tools/mcp*`.

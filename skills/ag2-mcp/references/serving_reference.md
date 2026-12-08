@@ -1,6 +1,6 @@
-# ag2.mcp serving reference (AG2 1.3.0, mcp SDK 2.x)
+# ag2.mcp serving reference (AG2 1.3.1, mcp SDK 2.x)
 
-Everything here is verified by `../scripts/test_snippets.py` / `../scripts/serve_and_consume.py` unless marked otherwise.
+For runnable examples see `../scripts/test_snippets.py` and `../scripts/serve_and_consume.py`.
 
 ## `MCPServer(agent, **options)`
 
@@ -42,6 +42,27 @@ Escape hatch: `server.server` is the low-level `mcp` `Server`.
 | `event_store` | `None` | `EventStore` for resumable SSE (`Last-Event-ID`) |
 
 `stateless=True` with a non-default `mcp_session_idle_timeout` raises `ValueError`. `stateless=True` + `sessions=True` is valid: conversations are named by handle only.
+
+### Direct browser connections
+
+AG2 1.3.1 serves `/mcp` without redirecting POST or preflight requests, but doesn't add CORS headers. Wrap the server directly (`pip install starlette`); this passes the server's ASGI lifespan through:
+
+```python
+from starlette.middleware.cors import CORSMiddleware
+from ag2.mcp import MCPServer
+
+app = CORSMiddleware(
+    MCPServer(agent),
+    allow_origins=["http://localhost:6274"],  # replace with the host page's exact origin
+    allow_methods=["GET", "POST", "DELETE"],
+    allow_headers=[
+        "content-type", "mcp-protocol-version", "mcp-session-id", "last-event-id", "mcp-method", "mcp-name",
+    ],
+    expose_headers=["mcp-session-id"],
+)
+```
+
+For OAuth (`MCPServer(security=...)`), also allow the `authorization` request header. For a cross-origin host, set `transport=TransportConfig(security_settings=TransportSecuritySettings(...))` with the MCP server's `Host` (including its port when applicable) in `allowed_hosts` and the browser page's exact origin in `allowed_origins`. The default derives both lists from `security.resource_url`, so CORS alone won't admit a different origin. A host that connects through its own proxy doesn't need browser-to-server CORS.
 
 ## Deterministic tools: `@mcp_tool`
 
@@ -110,7 +131,9 @@ async def show_item(item_id: str) -> Item:
 server = MCPServer(agent, apps=[shop])
 ```
 
-The document is static (hosts read it in parallel with the call); per-call data arrives as `structuredContent`. The `ag2ui` JS global is injected (`onToolResult`, `callTool`, `sendMessage`, ...). `_meta.ui` is only advertised to clients that advertised the MCP Apps extension — check with `client_supports_apps(ctx)`. Also: `AppSandbox`, `ResourceCsp`, `ResourcePermissions`, `Visibility`, `AppContent`, `AppText`. MCP-UI (`ag2.mcp_ui`, `ag2[mcp-ui]`) is the alternative, opposite pattern. Details: `website/docs/user-guide/tools/mcp_apps.mdx`.
+Hosts can read the document in parallel with the tool call; per-call data arrives as `structuredContent`. For HTML like the example, AG2 injects the `ag2ui` global (`onToolResult`, `callTool`, `sendMessage`, ...). If browser-executed code already loads `@modelcontextprotocol/ext-apps` or embeds the `ui/initialize` method name and does not rely on `ag2ui`, AG2 serves the HTML unchanged. Use one runtime per document. If an SDK import alias hides it from detection, pass `MCPApp(..., inject_runtime=False)` and let the SDK handle the handshake.
+
+Pass the app via `MCPServer(..., apps=[shop])` so both the tools and the document are registered. `_meta.ui` is only advertised to clients that advertised the MCP Apps extension — check with `client_supports_apps(ctx)`. Also: `AppSandbox`, `ResourceCsp`, `ResourcePermissions`, `Visibility`, `AppContent`, `AppText`. Details: `website/docs/user-guide/tools/mcp_apps.mdx`.
 
 ## Per-request context: `AskContext` / `ContextProvider`
 
