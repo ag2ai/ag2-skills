@@ -37,7 +37,7 @@ result = await run_agent(suite, agent=agent, scorers=scorers,
 assert result.aggregates.budget_violations == 0
 ```
 
-Tokens come from `UsageEvent` (schema 0.2): sub-agent, compaction and aggregation spend all count. In 1.3.1, span-to-trace conversion preserves `cache_creation_extended_input_tokens` on event usage when reported; `Trace.tokens` still aggregates all writes in `cache_creation`, with no separate extended total.
+Tokens come from `UsageEvent` (schema 0.2): sub-agent, compaction and aggregation spend all count. Both `token_budget(n)` and `max_tokens_per_task` use `Trace.tokens.total` (input + output). In 1.3.2, cached Anthropic, Bedrock and ACP input counts once, inside `input`; the cache fields are breakdowns, not extra tokens. Recheck thresholds against new runs rather than comparing them directly to older cached runs. Stored traces are not rewritten. Span-to-trace conversion preserves extended cache writes on each event's usage when reported; `Trace.tokens.cache_creation` includes all writes.
 
 ## `run_agent` knobs
 

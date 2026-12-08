@@ -17,6 +17,8 @@ Builders:
 - `build_rest(*, url, card=None, path_prefix="", ..., card_cache_control=None)` → Starlette.
 - `build_grpc(*, bind, grpc_url, card=None, options=(), server_credentials=None)` → `grpc.aio.Server` (you `start()` / `wait_for_termination()`).
 
+For a single transport, let the builder create the card from its public `url=` (as in `examples/a2a/server_basic.py` in 1.3.2). If you build a custom card, pass that URL to `build_card(agent, url=...)` too; passing it only to `build_jsonrpc` does not fix a supplied card.
+
 One server shares its task store across transports. For one multi-binding card: `build_card(agent, url=..., transports=("jsonrpc","rest","grpc"), rest_url=..., grpc_url=...)` and pass `card=` to each builder.
 
 `card_cache_control="public, max-age=3600"` sets `Cache-Control` on the card route (ETag/304 always on). Do not use `public` with a per-caller `card_modifier`.

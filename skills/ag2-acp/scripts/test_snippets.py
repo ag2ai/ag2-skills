@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """In-process checks for ag2.acp, both directions — no subprocess, no API keys.
 
-Run:  python scripts/test_snippets.py      (needs `pip install "ag2[acp]"`)
+Run:  python scripts/test_snippets.py
+Install:  pip install "ag2[acp]==1.3.2" "agent-client-protocol==1.0.0"
 """
 
 import asyncio
@@ -12,7 +13,7 @@ from acp import schema
 from ag2 import Agent, Context
 from ag2.acp import ACPAgent, StaticTokenAuth
 from ag2.acp.testing import ACPTurn, connect, fake_acp_config
-from ag2.events import ModelReasoning
+from ag2.events import ModelMessage, ModelReasoning
 from ag2.testing import TestConfig
 
 
@@ -25,7 +26,9 @@ async def client_side() -> None:
     config = fake_acp_config(
         ACPTurn(updates=[
             schema.AgentThoughtChunk(session_update="agent_thought_chunk", content=text("planning")),
-            schema.AgentMessageChunk(session_update="agent_message_chunk", content=text("done")),
+            schema.AgentMessageChunk(session_update="agent_message_chunk", message_id="first", content=text("Checking.")),
+            schema.AgentMessageChunk(session_update="agent_message_chunk", message_id="last", content=text("do")),
+            schema.AgentMessageChunk(session_update="agent_message_chunk", message_id="last", content=text("ne")),
         ]),
         permission_policy="auto",   # overrides forward to ACPConfig
         expose_tools=False,
@@ -36,6 +39,7 @@ async def client_side() -> None:
             run.stream.subscribe(lambda e: seen.append(e))
             reply = await run.result()
         assert reply.body == "done", reply.body
+        assert [e.content for e in seen if isinstance(e, ModelMessage)] == ["Checking.", "done"]
         assert any(isinstance(e, ModelReasoning) for e in seen)
 
 
@@ -44,7 +48,7 @@ async def server_side() -> None:
     agent = Agent(name="workie", config=TestConfig("200"))
     async with connect(ACPAgent(agent)) as (client, recorder):
         session = await client.new_session(cwd=".")
-        resp = await client.prompt(session_id=session.session_id, prompt=[acp.text_block("what's 100 + 100")])
+        resp = await client.prompt(session_id=session.session_id, prompt=[text("what's 100 + 100")])
         assert resp.stop_reason == "end_turn"
         texts = [u.content.text for u in recorder.updates_for(session.session_id) if isinstance(u, schema.AgentMessageChunk)]
         assert texts == ["200"], texts
@@ -80,7 +84,7 @@ async def server_side() -> None:
 
     async with connect(ACPAgent(tool_agent, hitl_hook=host_hook)) as (client, _):
         session = await client.new_session(cwd=".")
-        resp = await client.prompt(session_id=session.session_id, prompt=[acp.text_block("go")])
+        resp = await client.prompt(session_id=session.session_id, prompt=[text("go")])
         assert resp.stop_reason == "end_turn" and asked == ["Proceed?"], (resp, asked)
 
 

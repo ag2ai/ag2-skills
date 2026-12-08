@@ -3,7 +3,7 @@ name: ag2-network-governance
 description: "Govern an AG2 multi-agent network hub-side: identity (`Passport`, `Resume`, `ObservedStat`), per-agent `Rule` (`AccessBlock`, `LimitsBlock` with nested `RateBlock` / `InboxBlock`), the swappable `HubArbiter` / `RuleBasedArbiter` / `BaseHubArbiter` (`Allow` / `Deny`) gate, `AuthRegistry` / `AuthAdapter` / `ApiKeyAuth` / `NoAuth` registration auth, channel `Expectation`s with `ExpectationEvaluator` / `Violation` and `audit` / `notify_channel` / `auto_close` handlers, the append-only `hub.audit_log` with `AUDIT_KIND_*` constants, live `HubListener` / `BaseHubListener` fan-out, `register_sweeper`, and capability track records via `TaskMirror` + `Task(owner_id=..., spec=TaskSpec(capability=...))` or `agent.ask(..., capability=...)` (replaces deprecated `agent.task`). Use for access policy, inbox caps, SLAs/timeouts, compliance trails, metrics/alerting, peer ranking by track record. Load after `ag2-network-quickstart`; for handlers, views, LLM network tools and envelopes see `ag2-network-tools-and-views`."
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.1"
+  ag2_version: "1.3.2"
 ---
 
 # AG2 Network — Governance
@@ -60,7 +60,7 @@ class ScopedArbiter(BaseHubArbiter):  # allows every gate you don't override -> 
 hub.register_arbiter(ScopedArbiter(RuleBasedArbiter()))
 ```
 
-Auth: `Hub.open(store, auth=AuthRegistry([NoAuth(), ApiKeyAuth({"carol": "k1"}), MyAdapter()]))`; the passport selects one with `Passport(auth=AuthBlock(scheme="api_key", claim={"token": "k1"}))`; adapters raise `AuthError`. The hub stores passports **without** claims, so validate against your own secrets. Details, a full HMAC adapter and wire-security notes: [references/rules-arbiter-auth.md](references/rules-arbiter-auth.md).
+Auth: `await Hub.open(store, auth=AuthRegistry([ApiKeyAuth(keys={"carol": token})]))`; `keys` maps passport **names** to tokens. Present the credential with `Passport(name="carol", auth=AuthBlock(scheme="api_key", claim={"token": token}))`. Adapters raise `AuthError` on rejection. For a hub exposed over the network, omit `NoAuth`; the hub stores passports **without** claims. Details, a full HMAC adapter and wire-security notes: [references/rules-arbiter-auth.md](references/rules-arbiter-auth.md).
 
 ## Expectations
 
