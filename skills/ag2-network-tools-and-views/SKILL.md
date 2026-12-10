@@ -3,7 +3,7 @@ name: ag2-network-tools-and-views
 description: "Agent-side AG2 network surface: the `NetworkPlugin` LLM tools (`delegate`, `peers`, `channels`, `tasks`, `context`) and the adapter-owned `say`, tool injects (`ChannelInject`, `AgentClientInject`, `HubInject`, `TaskInject`), replacing the notify handler via `agent_client.on_envelope(...)` + `default_handler` and hooks (`read_wal_until`, `resolve_view_policy`, `stamp_dependencies`, `ensure_parts`), non-LLM participants (`HumanClient`, `register_human`), `ViewPolicy` (`FullTranscript`, `WindowedSummary`, `NamedTranscript`, `NamedWindowedSummary`, custom views over `Input` parts), skill markdown (`skill_md=`, `parse_skill_frontmatter`, `hub.set_skill`), and the `Envelope` wire format (`EV_*`, `audience`, `visible_to`, `Priority`, `causation_id`, custom events via `send_envelope`). Use for gateways, headless workers, filtered history, peer discovery. Load after `ag2-network-quickstart`; hub-side rules/audit/track records live in `ag2-network-governance`."
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.2"
+  ag2_version: "1.3.3"
 ---
 
 # AG2 Network — Tools, Views & Custom Handlers
@@ -92,7 +92,7 @@ Register with `hc.register(agent, passport, resume, skill_md="---\ntitle: ...\n-
 
 ## Envelopes
 
-`EV_TEXT` carries `{"text"}`. `EV_PACKET` (the workflow round-end) carries `{"routing", "context_updates", "body"}`. `audience=None` broadcasts; a list of agent ids restricts delivery, and `visible_to(env, agent_id)` checks it. `priority` is a `Literal` (`"background"`, `"normal"` or `"urgent"`). Set `causation_id` to the envelope you're replying to. Custom types go through `await client.send_envelope(Envelope(..., event_type="myapp.x", event_data={...}))`. The hub passes them through without acting on them. The full field and constant tables are in [references/views-and-envelopes.md](references/views-and-envelopes.md).
+`EV_TEXT` carries `{"text"}`. `EV_PACKET` (the workflow round-end) carries `body` and may include `routing` and `context_updates`. `audience=None` broadcasts; a list of agent ids restricts delivery, and `visible_to(env, agent_id)` checks it. `priority` is a `Literal` (`"background"`, `"normal"` or `"urgent"`). Set `causation_id` to the envelope you're replying to. Custom types go through `await client.send_envelope(Envelope(..., event_type="myapp.x", event_data={...}))`. The hub passes them through without acting on them. The full field and constant tables are in [references/views-and-envelopes.md](references/views-and-envelopes.md).
 
 ## Reference
 

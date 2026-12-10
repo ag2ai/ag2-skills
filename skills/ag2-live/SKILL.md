@@ -3,7 +3,7 @@ name: ag2-live
 description: "Build voice agents with AG2's `ag2.live` module. Three patterns: (1) turn-by-turn STT → `Agent` → TTS — `OpenAITranscriber` / `ElevenLabsTranscriber` / `MistralTranscriber` `.pipe(agent)` (`VoicePipeline`, `VoiceInput`) plus `TTSObserver` with `OpenAITTSConfig`, `ElevenLabsStreamingTTSConfig`, `MistralTTSConfig` and friends; (2) realtime speech-to-speech `LiveAgent` with `OpenAIRealTimeConfig` or `GeminiRealTimeConfig` (`AudioOutput` / `TextOutput` / `InputConfig`, voices, VAD, tools); (3) `CascadeConfig` — any STT + any LLM + any TTS behind `LiveAgent`, with `SilenceTurnDetector` and barge-in. Audio I/O via `SoundDeviceRecorder` / `SoundDevicePlayer`; headless testing by pushing `RecordedAudioEvent`s. Use for talking agents, voice assistants, live captions, or speaking a text agent's reply. For sending one audio file into a text agent see `ag2-multimodal-input`."
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.2"
+  ag2_version: "1.3.3"
 ---
 
 # Voice and realtime agents (`ag2.live`)
@@ -114,7 +114,7 @@ Everything is events on `context.stream`: push `RecordedAudioEvent(pcm_chunk)` i
 - **Recorder, player and `run()` must share one context** (pass `context=context`), or audio never reaches the session/speaker.
 - **Never attach `TTSObserver` to something that already speaks** (`AudioOutput` S2S or `CascadeConfig`) → two voices. It belongs on a text `Agent` or a `LiveAgent` with `TextOutput()`.
 - **`player.join()` does not wait for playback** — use one `async with SoundDevicePlayer()` per speaking turn, or the mic records the bot's own voice.
-- **Realtime turn ends with `ModelResponse`** (text via `ModelMessageChunk`), not `ModelMessage`. Gemini sends only `TranscriptionChunkEvent`s for user speech.
+- **Realtime turn ends with `ModelResponse`** (text via `ModelMessageChunk`), not `ModelMessage`. For user speech, Gemini Live in 1.3.3 also emits `TranscriptionCompletedEvent` when `InputConfig(transcribe=True)`; see [Gemini event timing](references/live_reference.md#gemini-ag2livegemini).
 - **Sample rates**: player/recorder/OpenAI default 24 kHz mono int16; Gemini in 16 kHz; ElevenLabs `output_format` must stay raw PCM (`pcm_24000` default).
 - **Option types are provider-module only**: `openai.AudioOutput` vs `gemini.AudioOutput` — not exported from `ag2.live`. `gemini-3.8-live` rejects `TextOutput`.
 - **Only function tools** over realtime; server-side tool types raise `NotImplementedError`. No structured output on `LiveAgent` — hand off to a text agent via a tool wrapping `Agent.as_tool()`.

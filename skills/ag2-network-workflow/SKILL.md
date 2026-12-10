@@ -3,7 +3,7 @@ name: ag2-network-workflow
 description: Build an AG2 network `workflow` channel — the orchestrated N-party adapter driven by a declarative `TransitionGraph`. Use for conditional handoffs, pipelines (researcher → writer → editor), triage/routing, drafter ↔ reviewer feedback loops, coordinator + specialists, or migrating from classic `GroupChat` / `Agent.handoffs` / `ReplyResult`. Covers `TransitionGraph`, `Transition`, factories `TransitionGraph.sequence(...)` / `.round_robin(...)`; targets `AgentTarget`, `RoundRobinTarget`, `StayTarget`, `RevertToInitiatorTarget`, `TerminateTarget`; conditions `Always`, `FromSpeaker`, `ToolCalled`, `ContextEquals`; typed tool returns `Handoff` (route) and `Finish` (close); `set_context` / `delete_context` / `EV_CONTEXT_SET`; seeding with a `HumanClient`; reading what each agent said from `EV_PACKET` `body`; `register_target` / `register_condition`; packet retry and idempotent tools. Load after `ag2-network-quickstart`; fixed round-robin without conditions is `ag2-network-discussion`.
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.2"
+  ag2_version: "1.3.3"
 ---
 
 # AG2 Network — Workflow Adapter
@@ -99,11 +99,11 @@ Output order: `user → researcher → writer → editor`, then `closed: sequenc
 
 ## Reading results
 
-- **What an agent said:** workflow agent turns are `EV_PACKET` envelopes, *not* `EV_TEXT`. `event_data = {"body": str, "routing": {...}, "context_updates": {...}}`. `body` is the agent's reply text; filtering only on `EV_TEXT` shows just the seeder.
-- **Who handed off / why:** `routing["kind"]` is `"text"` (plain reply), `"handoff"` (`tool`, `reason`, and `target` agent_id for a `Handoff` return) or `"finish"` (`tool`, `reason`, `summary`).
+- **What an agent said:** workflow agent turns are `EV_PACKET` envelopes, *not* `EV_TEXT`. `event_data` contains `body` and may include `routing` and `context_updates`. `body` is the agent's reply text; filtering only on `EV_TEXT` shows just the seeder.
+- **Who handed off / why:** Read `kind = (env.event_data.get("routing") or {}).get("kind")` on an accepted packet. Built-in agent rounds supply `"text"`, `"handoff"` or `"finish"`; manually built packets may omit `routing` or set it to `null`.
 - **Speaker order:** `hub.read_wal(channel_id)` is in commit order; `hub.name_for(env.sender_id)` gives the passport name.
 - **Why it closed:** `EV_CHANNEL_CLOSED.event_data["reason"]`, or `(await hub.get_channel(cid)).close_reason`.
-- **Context:** `EV_CONTEXT_SET` envelopes (`{"set": {...}, "delete": [...]}`) in the same WAL.
+- **Context:** Read standalone `EV_CONTEXT_SET` mutations and `context_updates` in packet data from the same WAL; see [packet execution](references/graphs-and-routing.md#packet-execution-model-and-idempotent-tools).
 
 ## Graph essentials
 

@@ -3,7 +3,7 @@ name: ag2-testing
 description: Test AG2 agents and tools without hitting a real LLM provider. Pass `TestConfig(...)` from `ag2.testing` as the agent's config (or per-`ask`) to script LLM turns — text, `ToolCallEvent(name=..., arguments=<JSON string>)`, parallel tool calls, provider exceptions — and wrap it in `TrackingConfig` to assert exactly what the model received (`config.calls[i].messages / prompt / tools / variables`). Covers pytest-asyncio setup, capturing `ToolCallEvent` / `ToolResultEvent` / `ToolErrorEvent` on a `MemoryStream`, `raise_tool_errors=False`, `ToolNotFoundError`, `Depends` / `Inject` overrides, multi-turn cursor rules, and `TestFilesClient` for an in-memory `FilesAPI`. Use when the user is writing pytest tests for an Agent, Tool, middleware or response schema. For writing tools see `ag2-add-custom-tool`; for LLM-graded evals see `ag2-evaluation`.
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.2"
+  ag2_version: "1.3.3"
 ---
 
 # Testing agents and tools
@@ -160,10 +160,10 @@ In 1.3.1+, files uploaded to this client can be read, listed and deleted in memo
 
 ## Multi-turn cursor rules
 
-- A **fresh `agent.ask()`** builds a new client — the script restarts at the first turn.
-- **`reply.ask()`** continues the same client — the script keeps advancing (`TestConfig("one", "two")`: `agent.ask` → "one", `reply.ask` → "two").
+- By default a **fresh `agent.ask()`** builds a new client — the script restarts. **`reply.ask()`** continues the same client, so the script keeps advancing.
+- With `TestConfig("one", "two", persistent=True)`, two separate `agent.ask()` calls return `"one"`, then `"two"`. The cursor is shared by every agent using that config instance. Concurrent asks consume turns in the order they reach the model; use separate configs when assignment must be deterministic.
 - Running out of turns raises `RuntimeError: coroutine raised StopIteration` — count every LLM call, including the one after each tool result.
-- For per-turn control pass `config=TestConfig(...)` to each `ask`, or make a tool stateful when something else drives the loop (network / workflow).
+- For per-turn control pass a fresh `config=TestConfig(...)` to each `ask`.
 
 ## Common pitfalls
 

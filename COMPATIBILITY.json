@@ -3,13 +3,13 @@
   "framework": "ag2",
   "scope": "ag2",
   "scope_note": "These skills document the AG2 API (the `ag2` namespace) ONLY. They do not cover AG2 Classic (the `autogen` namespace).",
-  "ag2_version": "1.3.2",
-  "ag2_commit": "bf76b9cb6607936a7c240b1efc1811d8bd422de6",
+  "ag2_version": "1.3.3",
+  "ag2_commit": "6d2dd8bab8af873ea29ed759cfacb572466d925e",
   "ag2_repo": "https://github.com/ag2ai/ag2",
-  "verified_against_tag": "v1.3.2",
+  "verified_against_tag": "v1.3.3",
   "verified_date": "2026-12-07",
   "python_version": "3.13",
-  "verification_method": "Compared upstream v.1.3.1 to v1.3.2 through gh and reviewed the release notes, tagged source and tagged docs. Ran 1086 selected upstream tests from the tag against the installed ag2==1.3.2 package on Python 3.13 without API keys: ACP, both mocked decision providers, Anthropic/Bedrock usage, token monitoring/metrics/telemetry/eval budgets, Gemini Live events and usage with a fake session, AG-UI input parsing and usage, queued input at turn end, and network auth, invites, views, checkpoint recovery and per-channel delivery replay. Ran the bundled ACP and A2A in-process scripts and local smoke checks for ACP stdio shutdown without explicit close, A2A card URL, network manual accept/decline and checkpoint restore, and binary-input vendor metadata.",
-  "verification_notes": "ACP tests used agent-client-protocol==1.0.0 (the release lock). The ACP smoke script returned ok but the in-process SDK helper can still log pending-task/send-loop errors. Separately reproduced that SDK 1.1.0 fails to import ag2.acp.bridge with missing acp.schema.ConnectMcpResponse; the skill pins SDK 1.0.0.",
-  "not_run": "Full upstream suite; live model calls (including Gemini Live audio and Perplexity), real third-party ACP clients and HTTP/SSE deployment, assistant-ui browser build, hosted sandboxes, and Python versions other than 3.13."
+  "verification_method": "Compared v1.3.2...v1.3.3 through gh and checked the release notes, tagged source, and tagged docs. Ran selected v1.3.3 tests against the installed ag2==1.3.3 package on Python 3.13 without provider credentials: 234 passed with google-genai==3.7.0 (Gemini generation and Files API transport, Gemini Live input transcription on a loopback WebSocket server, mocked OpenAI-compatible reasoning, A2UI parsing, TestConfig cursor and pairwise evaluation, workflow packets and typed state, hub RPC results, Files API, and MCP-UI resources); 13 passed with google-genai==2.34.0 (Gemini transport and Live transcription). Two additional loopback smoke cases on SDK 3.7.0 confirmed the Live WebSocket path uses v1 by default and v1beta when set on the injected SDK client. Validated the version marker for ag2-1.3.3, all 26 ZIPs against their source directories, and git diff --check.",
+  "verification_notes": "Each SDK run skipped four cases specific to the other SDK major; 2.x emitted the expected deprecation warnings. The bundled ACP in-process smoke script returned ok on agent-client-protocol==1.0.0 (the release lock), with intermittent pending-task and send-loop shutdown logs. Confirmed that SDK 1.1.0 still fails to import ag2.acp.bridge because acp.schema.ConnectMcpResponse is absent.",
+  "not_run": "Full upstream suite and upstream strict mypy run; live provider calls (including real Gemini Live audio and Vertex AI); third-party ACP clients or remote ACP deployment; browser rendering; and Python versions other than 3.13."
 }

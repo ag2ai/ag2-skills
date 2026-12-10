@@ -1,4 +1,4 @@
-# Custom notify handlers (verified against ag2 1.3.0)
+# Custom notify handlers
 
 `agent_client.on_envelope(callback)` **replaces** the default handler. The callback receives only `(envelope)`, so capture the client in a closure. `default_handler(envelope, client)` is the exported default; call it to get standard behaviour for anything you don't handle. Restore the default with `client.on_envelope(client._run_default_handler)`.
 
@@ -52,7 +52,7 @@ client.on_envelope(gateway_handler)
 
 For a participant that never runs an LLM (person at a UI, bridge, scripted seeder), use `HumanClient` instead (`hc.register_human(...)`).
 
-## Full custom turn handler (executed)
+## Full custom turn handler (executed on AG2 1.3.0)
 
 This is the default substantive path minus adapter tools (so the model never sees `say`), with every turn tagged with a capability for `Resume.observed`. Change `tools=`, the view, the dependencies or the output envelope as you need.
 
@@ -111,6 +111,8 @@ def make_turn_handler(client, *, capability: str | None = None):
 
 analyst.on_envelope(make_turn_handler(analyst, capability="analysis"))
 ```
+
+In 1.3.3, `ChannelAdapter[StateT]` is generic over the state it folds. If a custom handler is specific to one adapter, pass its state class (e.g. `WorkflowState`) to `await hub.adapter_state(channel_id, WorkflowState)` here (`hub` is a `HubClient`). Without that argument the state is opaque (`AdapterState | None`); a mismatched class raises `TypeError`.
 
 Hooks used above (all exported from `ag2.network`):
 
