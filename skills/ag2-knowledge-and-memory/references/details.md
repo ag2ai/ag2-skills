@@ -81,6 +81,10 @@ class RunbookPolicy:
 
 Policies must be side-effect free (no stream events). Memory policies find the store via `context.dependencies.get(KnowledgeStore)` and are no-ops without one. `Plugin.add_policy(...)` also contributes policies; they join the first registered `AssemblerMiddleware`.
 
+## Store change notifications
+
+`await store.on_change(path, callback)` returns a subscription. In 1.3.4, closing it (`await subscription.close()`) prevents the polling watchers used by `SqliteKnowledgeStore` and `RedisKnowledgeStore` from starting new callbacks, including callbacks already queued in the current polling batch.
+
 ## Lifecycle events (`ag2.events`)
 
 `AggregationStarted` → `AggregationCompleted(strategy, usage)` | `AggregationFailed`; `CompactionStarted` → `CompactionCompleted(strategy, events_before, events_after, usage)` | `CompactionFailed`; `EventLogFailed` if the `/log/` dump raised (the reply still returns); `HaltEvent` when `AlertPolicy` sees a FATAL alert. Subscribe: `stream.where(CompactionCompleted).subscribe(cb)` with `agent.ask(..., stream=stream)`.

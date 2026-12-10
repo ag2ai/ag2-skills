@@ -32,8 +32,10 @@ Wrong provider → `ag2.exceptions.UnsupportedToolError` on the first `ask`.
 1. `allowed` (if set) → else `"Command not allowed: '<cmd>'"`
 2. restricted mode: unquoted `|`, `>`, `>>`, `<`, `;`, `&`, `&&`, `||`, newline, `` ` ``, `$(` → `"Command not allowed (shell syntax is not available in restricted mode): ..."`
 3. `blocked`
-4. `ignore` (literal path words; on the local backend a glob word is expanded for the check)
+4. `ignore` (literal path words plus the local filesystem checks below)
 5. execute — `sh -c` when no filter is set; plain argv (no shell) in restricted mode
+
+With `ignore` on a local backend, AG2 checks glob words and walks directory operands for `grep`, `egrep`, `fgrep`, and `diff` (including the working directory for implicit recursive grep). It checks both the paths as reached and their resolved locations. The filter refuses directory reads if they include ignored paths or out-of-workdir symlinks, and fails closed if the check cannot complete. Recursive `**` operand globs are refused; if the 20,000-entry scan budget is exceeded, name a smaller directory. With `ignore` on a remote backend these directory-reading commands are refused because AG2 cannot inspect the remote filesystem. File names can still appear in listings; keep secrets out of the execution environment.
 
 Restricted mode = any of `allowed` / `blocked` / `ignore` / `readonly`. Verified behaviour: `ls *.py` → `ls: *.py: No such file or directory`; `cat a | wc` → rejected; `git status` under `readonly=True` → not allowed.
 

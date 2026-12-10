@@ -83,7 +83,7 @@ Any other ordering raises at create. For conditional turn-taking switch to `work
 | `turn_within` | 120s | `warn` |
 | `turn_within` | 600s | `hide` |
 
-These are declared on the manifest only. In 1.3.0 `Hub.open` registers the evaluators `acks_within` / `reply_within` / `max_silence` and the handlers `audit` / `notify_channel` / `auto_close` — there is no `turn_within` evaluator and no `warn` / `hide` handler, so the hub sweeper skips both entries and nothing happens. To act on stalls, register a `turn_within` evaluator (`hub.register_expectation_evaluator(...)`) and use a shipped handler such as `auto_close` — see `ag2-network-governance`.
+The hub evaluates these for the expected speaker. `warn` sends `EV_EXPECTATION_VIOLATED` to that speaker; `hide` has no built-in handler, so the hub audits the violation but leaves the discussion active. To close on a stall instead, use `auto_close` in a custom adapter manifest — see `ag2-network-governance`.
 
 ## Imports
 

@@ -3,7 +3,7 @@ name: ag2-hitl
 description: "Pause an AG2 `Agent` mid-run for human input via `context.input()` + `hitl_hook`, or gate a tool call with `approval_required()` (`ApprovalRequired`) tool middleware. The hook receives a `HumanInputRequest`; approvals arrive as `ToolApprovalRequest` (1.3.0) carrying `tool_call_id`, so a programmatic approver can look up the tool name and arguments. Covers timeouts and `HumanInputError` (`HumanInputNotProvidedError`, `HumanInputFailedError`, `HumanInputTimeoutError`), 'always' approvals, and policy-only gates without a human. Use when the agent must ask for confirmation, request missing info, or have a human/policy approve sensitive, irreversible or expensive tool calls. See `ag2-middleware` for `on_human_input`, `ag2-subagent-delegation` for HITL in workers."
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.3"
+  ag2_version: "1.3.4"
 ---
 
 # Human-in-the-loop
@@ -68,7 +68,8 @@ agent = Agent("ops", config=OpenAIResponsesConfig(model="gpt-4.1-mini"),
 ```
 
 - `approval_required(message=None, denied_message="User denied the tool call request", *, timeout=None, allow_always=True)` returns an `ApprovalRequired` instance (`.describe()` reports its settings).
-- `ToolApprovalRequest` is a `HumanInputRequest` subclass with `tool_call_id`; `call.name` / `call.serialized_arguments` (dict) / `call.arguments` (JSON str) come from the matching `ToolCallEvent`. `event.content` is the human-readable prompt (`{tool_name}`, `{tool_arguments}` interpolated).
+- `ToolApprovalRequest` is a `HumanInputRequest` with `tool_call_id`. For `approval_required()`, get the tool details from its matching `ToolCallEvent` and the rendered prompt from `event.content`. ACP requests may have no matching `ToolCallEvent`; use their `raw_input` and `options` (see `ag2-acp`).
+- A custom request can offer `choices=[ApprovalChoice(value, label), ...]`; the hook can return `ApprovalChoiceMessage(value)` (both from `ag2.events`). Use `await context.ask_message(request)` to retain the reply type; the caller must check the value against the offered choices. `context.ask()` returns only the text. Plain `approval_required()` leaves choices empty; for browser resumes see `ag2-ag-ui`.
 - On denial the model receives `denied_message` and continues; the tool body never runs.
 - `"always"` approves this and later calls of the **same tool implementation** in this conversation (stored under a reserved `ag:` variable; not inherited by sub-agents, stripped over A2A/AG-UI/etc.).
 - Over AG-UI with no hook, the approval becomes a client interrupt instead (see `ag2-ag-ui`).
@@ -110,7 +111,7 @@ All subclass `HumanInputError` (`ag2.exceptions`). Catch it in the tool to carry
 ## Common pitfalls
 
 - **`approval_required()` without a `hitl_hook`** — `HumanInputNotProvidedError` ends the turn (except when served over AG-UI).
-- **Parsing `event.content` to find the tool** — use `ToolApprovalRequest.tool_call_id` + history lookup (above).
+- **Parsing `event.content` to find the tool** — for `approval_required()`, look up `tool_call_id` in history; for ACP, read the structured permission request.
 - **Only branching on "yes"** in `context.input()` — validate the answer; anything unexpected should deny.
 - **Blocking `input()` in an async app** — use an async hook backed by a queue/websocket.
 - **Expecting the old 30 s default timeout** — default is now `None`; set `timeout=` for production.

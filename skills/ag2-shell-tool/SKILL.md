@@ -3,7 +3,7 @@ name: ag2-shell-tool
 description: Give an AG2 `Agent` the ability to run shell commands or code. Covers `SandboxShellTool` (client-side, any provider) with local, Docker, Daytona, Tenki, `E2BEnvironment` and `BoxdEnvironment` backends; command filtering and restricted mode (`allowed`, `blocked`, `ignore`, `readonly`); `AnthropicBashTool` (Anthropic's `bash_20250124`, executed locally by AG2); the provider-hosted `ShellTool` (OpenAI Responses only, needs `ContainerAutoEnvironment` / `ContainerReferenceEnvironment` + `NetworkPolicy`); and `SandboxCodeTool` (`run_code`). Use when the agent should execute commands, build/test code, or operate on a workspace. For provider-run code execution (`CodeExecutionTool`) and other built-in tools see `ag2-use-builtin-tools`; to gate commands behind human approval see `ag2-hitl`.
 license: Apache-2.0
 metadata:
-  ag2_version: "1.3.3"
+  ag2_version: "1.3.4"
 ---
 
 # Shell tools
@@ -45,8 +45,8 @@ from ag2.tools import LocalEnvironment, SandboxShellTool
 
 sh = SandboxShellTool(
     LocalEnvironment("/srv/project", timeout=30, max_output=50_000, env_vars={"CI": "1"}),
-    allowed=["python", "uv run", "git log", "ls", "cat"],   # prefix match, word by word
-    ignore=["**/.env", "*.key", "secrets/**"],              # path words matching -> "Access denied: <path>"
+    allowed=["ls", "cat", "grep", "diff"],                 # prefix match, word by word
+    ignore=["**/.env", "*.key", "secrets/**"],              # refuse matching paths
 )
 ro = SandboxShellTool(LocalEnvironment("/srv/project"), readonly=True)
 ```
@@ -92,6 +92,6 @@ Parameter tables, filter order, backend matrix, custom backends (`SandboxFactory
 - **Wrong provider raises `UnsupportedToolError`** — `ShellTool` is OpenAI-only; `AnthropicBashTool` is Anthropic-only. `SandboxShellTool` works everywhere.
 - **Restricted mode surprises the model** — it still writes `ls *.py | wc -l` and may conclude "0 files". `SandboxShellTool`'s auto-description says "runs without a shell"; `AnthropicBashTool`'s fixed definition cannot, so say it in the agent prompt ("commands run without a shell: no pipes, redirects or globs").
 - **No filters on `LocalEnvironment` = arbitrary commands on your machine** (60 s timeout). Use `allowed`/`readonly` to narrow the command set, and an isolated backend for untrusted code.
-- **`ignore` only checks literal path words** — a program that opens paths itself (`sh -c`, `find`) is not covered.
+- **`ignore` is a filter, not isolation.** AG2 1.3.4 also checks directory reads by `grep`/`diff` locally and refuses those commands on remote backends when `ignore` is set. Keep interpreters and runners off the allowlist when relying on path filters. For untrusted code, use an isolated backend with no secrets mounted or injected. See [filter details](references/shell_reference.md#filter-order-per-call).
 - **Shared hard-coded dirs race** across parallel agents — use `tempfile.mkdtemp()`.
 - **Human approval before each command** — `SandboxShellTool(env, middleware=[approval_required()])` (`from ag2.middleware import approval_required`) plus an agent `hitl_hook`; see `ag2-hitl`.

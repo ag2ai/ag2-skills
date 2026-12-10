@@ -148,7 +148,9 @@ from ag2.tools.skills import LocalRuntime
 Agent(..., plugins=[SkillPlugin()])                         # recommended: catalog injected into the prompt; default dir .agents/skills
 Agent(..., plugins=[SkillPlugin(LocalRuntime("~/.agents/skills"), LocalRuntime(".agents/skills"))])  # last runtime wins on name clash
 Agent(..., tools=[SkillsToolkit("./my-skills")])            # no prompt injection; adds an explicit list_skills tool
-Agent(..., tools=[SkillSearchToolkit()])                    # + search_skills / install_skill / remove_skill (skills.sh); set GITHUB_TOKEN
+Agent(..., tools=[SkillSearchToolkit()])                    # + search_skills / install_skill / remove_skill
 ```
+
+In 1.3.4, `GITHUB_TOKEN` (or `SkillsClientConfig(github_token=...)`) authenticates GitHub tarball downloads, not the skills.sh search. Keep GitHub credentials in that token setting, not in shared `headers`.
 
 Runtimes are positional (`*runtimes`: path str, `LocalRuntime(dir, extra_paths=[...], timeout=, blocked=[...])`, or `MemorySkill`). Activation tools: `load_skill`, `read_skill_resource` (only if some skill has resources), `run_skill_script` (only if some skill has `scripts/`). `SkillPlugin` snapshots the catalog at construction — rebuild it after installing skills. `MemorySkill(name=, description=, instructions=)` defines a skill in code with `@skill.resource` / `@skill.script` / `@skill.instructions` callables.
