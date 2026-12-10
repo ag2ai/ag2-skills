@@ -3,7 +3,7 @@ name: ag2-mcp
 description: "Serve an AG2 `Agent` as an MCP server (mcp SDK 2.x) for Claude Desktop, Cursor, the MCP Inspector or any MCP client, and consume an external MCP server from an agent. Server side: `MCPServer(agent)` exposes `Agent.ask()` as one `ask` tool with conversation handles, over stdio (`run_stdio()`) or streamable HTTP (it is an ASGI app for uvicorn); deterministic `@mcp_tool` tools with `MCPRequestContext` and `Resolve`/`Elicit`/`Sample`/`ListRoots` resolved params; `Prompt`/`PromptArgument`/`PromptMessage`, `Resource`/`ResourceTemplate`, `MCPApp` (MCP Apps UI); `SessionConfig`, `TransportConfig`/`TransportSecuritySettings`, `elicitation_policy`, `AskContext`/`ContextProvider`, OAuth2 `security=`, `RequestStateSecurity`, in-process `ag2.mcp.testing.connect`/`serve`. Client side: `MCPToolkit` with `MCPServerConfig`/`MCPStdioServerConfig`/`MCPAnswerPolicy`. For provider-side `MCPServerTool` and other shipped tools see `ag2-use-builtin-tools`; for A2A/ACP/AG-UI see `ag2-a2a`, `ag2-acp`, `ag2-ag-ui`."
 license: Apache-2.0
 metadata:
-  ag2_version: "1.4.0"
+  ag2_version: "1.4.1"
 ---
 
 # AG2 + MCP: serve an agent, consume a server
@@ -87,7 +87,7 @@ async with Client("http://127.0.0.1:8000/mcp") as client:
 
 - Unknown/expired handle → tool result with `is_error=True` (not a protocol error).
 - Handshake-era clients without a handle still get per-MCP-session history; modern-era (2026-07-28) clients get a fresh conversation per call unless they pass a handle.
-- `sessions=False` → stateless; the `conversation` argument disappears. `SessionConfig(max_sessions=1024, ttl=None, storage=None)` bounds the in-process registry.
+- `sessions=False` → stateless; the `conversation` argument disappears. `SessionConfig` bounds the in-process registry. With default JSON Redis storage, supply an application decoder (see [session configuration](references/serving_reference.md#sessionconfig-and-transportconfig)).
 - An object `response_schema` on the agent → `outputSchema` + `structuredContent`.
 
 ## Questions back to the caller (elicitation)

@@ -3,7 +3,7 @@ name: ag2-use-builtin-tools
 description: Wire AG2's shipped tools into an `Agent` instead of writing custom Python. Provider-native server-side tools in `ag2.tools` (`WebSearchTool`, `WebFetchTool` + `UrlSources` (from `ag2.tools.builtin.web_fetch`), `CodeExecutionTool`, `FileSearchTool`, `ImageGenerationTool`, `MemoryTool`, `SkillsTool`, `GoogleMapsTool`, `XSearchTool`, `MCPServerTool`); consuming MCP servers client-side (`MCPToolkit`, `MCPServerConfig`, `MCPStdioServerConfig`, `MCPAnswerPolicy`); and local toolkits for every provider (`FilesystemToolkit`, `DuckDuckSearchTool`, `TavilySearchTool`, `PerplexitySearchToolkit`, `SkillPlugin`/`SkillsToolkit`, and `ag2.extensions.tools.search` — `ExaToolkit`, `FirecrawlToolkit`, `KeenableSearchToolkit`, `SerplySearchToolkit`, `TinyFishSearchToolkit`). Use for web search/fetch, connecting an agent to an MCP server, file access, or skills. Shell (`SandboxShellTool`, `ShellTool`, `AnthropicBashTool`) → `ag2-shell-tool`; custom tools → `ag2-add-custom-tool`; serving an agent over MCP → `ag2-mcp`.
 license: Apache-2.0
 metadata:
-  ag2_version: "1.4.0"
+  ag2_version: "1.4.1"
 ---
 
 # Use AG2's built-in tools
@@ -85,7 +85,7 @@ Every multi-tool toolkit exposes per-tool factories (`fs.read_file()`, `exa.sear
 ## Common pitfalls
 
 - **Tool/provider mismatch raises `UnsupportedToolError`** (from `ag2.exceptions`) on the first `ask` — e.g. `WebFetchTool` on OpenAI, `MemoryTool` off Anthropic, `ImageGenerationTool` off OpenAI Responses. Use `OpenAIResponsesConfig`, not `OpenAICompletionsConfig`, for OpenAI built-in tools.
-- **Anthropic + server tools truncates `reply.body`** (1.3.0): a cited answer arrives as many text blocks and non-streaming `reply.body` / `content()` keeps only the last one (often just `"."`). Use `AnthropicConfig(..., streaming=True)` — the streamed reply is complete.
+- **Anthropic replies can contain multiple text blocks.** In 1.4.1, `reply.body` joins all text blocks in both modes; streaming is no longer needed to avoid the old last-block-only behavior.
 - **`MCPServerTool(blocked_tools=...)` on OpenAI / xAI raises `BlockedToolsUnsupportedError`** — they only take an allow-list. Use `allowed_tools`, or `MCPToolkit`, which enforces `blocked_tools` everywhere.
 - **Version-gated `WebFetchTool` options** (`use_cache` ≥ `web_fetch_20260309`, `response_inclusion` = `web_fetch_20260318`) raise `WebFetchOptionUnsupportedError` before the request — pass a matching `version=`.
 - **`FilesystemToolkit` is sandboxed** — paths or glob patterns escaping `base_path` raise `PermissionError`; `read_only=True` exposes only `read_file`/`find_files`.

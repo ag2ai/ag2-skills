@@ -3,7 +3,7 @@ name: ag2-telemetry
 description: "Add OpenTelemetry traces to an AG2 `Agent` with `TelemetryMiddleware` (`ag2.middleware`, extra `ag2[tracing]`). Emits GenAI-semconv spans — `invoke_agent` (turn), `chat` (LLM call), `execute_tool`, `await_human_input`, plus `record_usage` spans for every `UsageEvent` (sub-agents, compaction) — with `capture_content`, `max_tool_result_chars`, `span_attributes` (tenant/env tags). Sub-agent turns nest under the parent's `execute_tool task_<worker>` span. Works with any OTLP backend (Jaeger, Tempo, Datadog, Honeycomb, Langfuse, Arize). Use for production traces, latency analysis, token attribution. For Prometheus metrics use `MetricsMiddleware` (`ag2-middleware`); for hub/network spans see `HubTelemetryListener` (`ag2-network-quickstart`)."
 license: Apache-2.0
 metadata:
-  ag2_version: "1.4.0"
+  ag2_version: "1.4.1"
 ---
 
 # Telemetry — OpenTelemetry instrumentation
@@ -84,7 +84,7 @@ invoke_agent assistant                         ag2.span.type=agent
 
 **`Usage` accounting (1.3.2):** `prompt_tokens` (`gen_ai.usage.input_tokens`) is the whole input, including cache reads and writes. Subtract `cache_read_input_tokens` and `cache_creation_input_tokens` to get uncached input; do not add them to the input total. Extended writes are a subset of cache creation (OpenAI 12h, Anthropic 1h) and are absent if the provider gives no per-retention count. `completion_tokens` includes thinking, and provider `total_tokens` is at least prompt plus completion.
 
-Anthropic and Bedrock now report higher input and total counts on cache hits or writes. ACP also adds cache reads and writes to input and floors the reported total at input plus output. Gemini Live now includes thinking in output and total usage. Older stored usage is not rewritten; check the version before comparing traces or applying the same token thresholds.
+Anthropic and Bedrock now report higher input and total counts on cache hits or writes. ACP also adds cache reads and writes to input and floors the reported total at input plus output. Gemini Live now includes thinking in output and total usage. In 1.4.1, DashScope floors `total_tokens` at input plus output, including when the API omits the total. OpenAI Realtime reports token-billed input-audio transcription separately (see `ag2-live`). Older stored usage is not rewritten; check the version before comparing traces or applying the same token thresholds.
 
 With `capture_content=True` (default) also: `gen_ai.input.messages` (full assembled history, OpenAI-style JSON), `gen_ai.output.messages` (text and/or tool calls), `gen_ai.tool.call.arguments`, `gen_ai.tool.call.result` (+ `ag2.tool.call.result.truncated`), `ag2.human_input.prompt` / `.response`.
 
