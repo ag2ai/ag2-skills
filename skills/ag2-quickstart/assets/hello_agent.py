@@ -18,7 +18,7 @@ from ag2.config import GeminiConfig
 
 # Load API keys from a .env file at the project root (GEMINI_API_KEY here).
 # Swap GeminiConfig for OpenAIResponsesConfig / AnthropicConfig if that's the key you have
-# (drop temperature= for AnthropicConfig — deprecated there).
+# (omit temperature= for AnthropicConfig; it is not supported).
 load_dotenv()
 
 
