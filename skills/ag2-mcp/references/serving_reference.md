@@ -28,7 +28,7 @@ Escape hatch: `server.server` is the low-level `mcp` `Server`.
 
 ## `SessionConfig` and `TransportConfig`
 
-`SessionConfig(max_sessions=1024, ttl=None, storage=None, decode_history=None)` — LRU cap on remembered **conversations** (a conversation with a turn in flight is never evicted), idle expiry seconds, `ag2` `Storage` for history (e.g. `ag2.streams.RedisStorage("redis://...")`), and an application [history decoder](https://github.com/ag2ai/ag2/blob/v1.4.4/website/docs/user-guide/advanced/stream.mdx#basic-usage) required with default JSON Redis storage. The name→history registry is per process even with shared storage: pin callers to one replica.
+`SessionConfig(max_sessions=1024, ttl=None, storage=None, decode_history=None)` — LRU cap on remembered **conversations** (a conversation with a turn in flight is never evicted), idle expiry seconds, `ag2` `Storage` for history (e.g. `ag2.streams.RedisStorage("redis://...")`), and an application [history decoder](https://github.com/ag2ai/ag2/blob/v1.4.5/website/docs/user-guide/advanced/stream.mdx#basic-usage) required with default JSON Redis storage. The name→history registry is per process even with shared storage: pin callers to one replica.
 
 `TransportConfig` (all keyword):
 
@@ -109,6 +109,8 @@ ResourceTemplate(uri_template="file:///{+path}", name="file", read=lambda v: Pat
 Renderers/readers may be sync or async; `read` returns `str` or `bytes`. Missing required prompt argument / unknown prompt / unknown resource URI → JSON-RPC `-32602`. Template variables are percent-decoded once; `{var}` is one segment, `{+var}` may span `/` (and may contain `..` — contain it yourself).
 
 ## MCP Apps (`MCPApp`)
+
+Unexpected content-provider exceptions reach clients as `Internal server error`. For a diagnostic, raise `mcp.shared.exceptions.MCPError` with only client-safe message and data.
 
 ```python
 from dataclasses import dataclass

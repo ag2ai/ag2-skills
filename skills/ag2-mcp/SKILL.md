@@ -3,7 +3,7 @@ name: ag2-mcp
 description: "Serve an AG2 `Agent` as an MCP server (mcp SDK 2.x) for Claude Desktop, Cursor, the MCP Inspector or any MCP client, and consume an external MCP server from an agent. Server side: `MCPServer(agent)` exposes `Agent.ask()` as one `ask` tool with conversation handles, over stdio (`run_stdio()`) or streamable HTTP (it is an ASGI app for uvicorn); deterministic `@mcp_tool` tools with `MCPRequestContext` and `Resolve`/`Elicit`/`Sample`/`ListRoots` resolved params; `Prompt`/`PromptArgument`/`PromptMessage`, `Resource`/`ResourceTemplate`, `MCPApp` (MCP Apps UI); `SessionConfig`, `TransportConfig`/`TransportSecuritySettings`, `elicitation_policy`, `AskContext`/`ContextProvider`, OAuth2 `security=`, `RequestStateSecurity`, in-process `ag2.mcp.testing.connect`/`serve`. Client side: `MCPToolkit` with `MCPServerConfig`/`MCPStdioServerConfig`/`MCPAnswerPolicy`. For provider-side `MCPServerTool` and other shipped tools see `ag2-use-builtin-tools`; for A2A/ACP/AG-UI see `ag2-a2a`, `ag2-acp`, `ag2-ag-ui`."
 license: Apache-2.0
 metadata:
-  ag2_version: "1.4.4"
+  ag2_version: "1.4.5"
 ---
 
 # AG2 + MCP: serve an agent, consume a server
@@ -17,7 +17,7 @@ Two opposite directions — pick the right one:
 | the LLM provider to connect to a remote MCP URL itself | `MCPServerTool` — see `ag2-use-builtin-tools` |
 
 ```bash
-pip install "ag2[mcp]"   # mcp>=2.3,<3; without it ag2.mcp names are stubs that raise on use
+pip install "ag2[mcp]"   # mcp>=2.4.0,<3 and mcp-types>=2.4.0,<3; mcp-ui also needs mcp>=2.4.0,<3
 ```
 
 ## When to use
@@ -107,11 +107,13 @@ from ag2.tools import MCPAnswerPolicy, MCPServerConfig, MCPStdioServerConfig, MC
 agent = Agent(
     name="clerk",
     config=OpenAIResponsesConfig(model="gpt-4.1-mini"),
+    hitl_hook=lambda event: input(event.content),  # single text field only
     tools=[
         MCPToolkit("https://mcp.example.com/mcp"),                       # bare URL
         MCPToolkit(MCPServerConfig(server_url="https://gh.example.com/mcp",
                                    authorization_token="XXX", tool_name_prefix="gh_")),
-        MCPToolkit(MCPStdioServerConfig(command=sys.executable, args=["serve_stdio.py"], env=dict(os.environ)),
+        MCPToolkit(MCPStdioServerConfig(command=sys.executable, args=["serve_stdio.py"],
+                                        env={"OPENAI_API_KEY": os.environ["OPENAI_API_KEY"]}),
                    answering=MCPAnswerPolicy(elicitation="ask")),          # server questions -> hitl_hook
     ],
 )
@@ -119,7 +121,7 @@ reply = await agent.ask("How many units of SKU-7 are in stock?")
 print(reply.body)
 ```
 
-`MCPToolkit` connects lazily, opens a short-lived session per operation, filters with `allowed_tools`/`blocked_tools`, and answers nothing unless `answering=` enables it. Use `protocol_mode="auto"` for servers on the modern (2026-07-28) era. **Pass `env=dict(os.environ)` to `MCPStdioServerConfig`** when the subprocess needs your API keys — the mcp SDK otherwise gives it only a minimal safe environment (verified: the served agent fails with missing `OPENAI_API_KEY`).
+`MCPToolkit` connects lazily, opens a short-lived session per operation, filters with `allowed_tools`/`blocked_tools`, and answers nothing unless `answering=` enables it. Use `protocol_mode="auto"` for servers on the modern (2026-07-28) era. Pass only required keys via `env=`; the SDK inherits a minimal environment. For multi-field forms or an explicit refusal, return `mcp.types.ElicitResult` from the hook (see `ag2-use-builtin-tools`).
 
 ## Testing in-process (no sockets, no keys)
 

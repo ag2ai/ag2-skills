@@ -1,9 +1,9 @@
 ---
 name: ag2-use-builtin-tools
-description: Wire AG2's shipped tools into an `Agent` instead of writing custom Python. Provider-native server-side tools in `ag2.tools` (`WebSearchTool`, `WebFetchTool` + `UrlSources` (from `ag2.tools.builtin.web_fetch`), `CodeExecutionTool`, `FileSearchTool`, `ImageGenerationTool`, `MemoryTool`, `SkillsTool`, `GoogleMapsTool`, `XSearchTool`, `MCPServerTool`); consuming MCP servers client-side (`MCPToolkit`, `MCPServerConfig`, `MCPStdioServerConfig`, `MCPAnswerPolicy`); and local toolkits for every provider (`FilesystemToolkit`, `DuckDuckSearchTool`, `TavilySearchTool`, `PerplexitySearchToolkit`, `SkillPlugin`/`SkillsToolkit`, and `ag2.extensions.tools.search` — `ExaToolkit`, `FirecrawlToolkit`, `KeenableSearchToolkit`, `SerplySearchToolkit`, `TinyFishSearchToolkit`). Use for web search/fetch, connecting an agent to an MCP server, file access, or skills. Shell (`SandboxShellTool`, `ShellTool`, `AnthropicBashTool`) → `ag2-shell-tool`; custom tools → `ag2-add-custom-tool`; serving an agent over MCP → `ag2-mcp`.
+description: Wire AG2's shipped tools into an `Agent` instead of writing custom Python. Provider-native server-side tools in `ag2.tools` (`WebSearchTool`, `WebFetchTool` + `UrlSources` (from `ag2.tools.builtin.web_fetch`), `CodeExecutionTool`, `FileSearchTool`, `ImageGenerationTool`, `MemoryTool`, `SkillsTool`, `GoogleMapsTool`, `XSearchTool`, `MCPServerTool`); consuming MCP servers client-side (`MCPToolkit`, `MCPServerConfig`, `MCPStdioServerConfig`, `MCPAnswerPolicy`); and local toolkits for every provider (`FilesystemToolkit`, `DuckDuckSearchTool`, `TavilySearchTool`, `PerplexitySearchToolkit`, `SkillPlugin`/`SkillsToolkit`, and `ag2_extension.tools.search` — `ExaToolkit`, `FirecrawlToolkit`, `KeenableSearchToolkit`, `SerplySearchToolkit`, `TinyFishSearchToolkit`). Use for web search/fetch, connecting an agent to an MCP server, file access, or skills. Shell (`SandboxShellTool`, `ShellTool`, `AnthropicBashTool`) → `ag2-shell-tool`; custom tools → `ag2-add-custom-tool`; serving an agent over MCP → `ag2-mcp`.
 license: Apache-2.0
 metadata:
-  ag2_version: "1.4.4"
+  ag2_version: "1.4.5"
 ---
 
 # Use AG2's built-in tools
@@ -51,14 +51,16 @@ tools = [
 ]
 ```
 
-AG2 discovers the server's tools lazily and executes them itself — works with every provider, credentials never leave your infra. `MCPServerTool(server_url=..., server_label=..., allowed_tools=[...])` instead forwards URL + token to the provider (Anthropic / OpenAI Responses / xAI; URL servers only). Elicitation, `protocol_mode="auto"`, prefixes and the full config tables: `references/mcp_client.md`.
+AG2 discovers tools lazily and connects directly to the MCP server without forwarding credentials to the model provider. `MCPServerTool(server_url=..., server_label=..., allowed_tools=[...])` instead forwards URL + token to the provider (Anthropic / OpenAI Responses / xAI; URL servers only). For form approval or refusal, output schemas and discovery settings, see the [MCP client reference](references/mcp_client.md).
 
 ### Local toolkits (any provider)
+
+Install `pip install ag2-extension` for the search toolkits below. For Exa, Firecrawl or TinyFish, include the matching extra from the [search matrix](references/builtin_tools_matrix.md#search-toolkits).
 
 ```python
 import os, tempfile
 from ag2.tools import DuckDuckSearchTool, FilesystemToolkit, SkillPlugin
-from ag2.extensions.tools.search import KeenableSearchToolkit, SerplySearchToolkit
+from ag2_extension.tools.search import KeenableSearchToolkit, SerplySearchToolkit
 
 workspace = tempfile.mkdtemp()
 agent = Agent(

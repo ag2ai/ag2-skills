@@ -1,4 +1,4 @@
-# Built-in tools — provider matrix and per-tool parameters (AG2 1.3)
+# Built-in tools — provider matrix and per-tool parameters
 
 ## Provider-native tools (server-side execution)
 
@@ -129,13 +129,13 @@ Tools: `read_file`, `write_file` (creates parent dirs), `update_file` (replace f
 | `DuckDuckSearchTool(max_results=5, region="us-en", safesearch="moderate")` | `ag2.tools` | `ag2[ddgs]` | none | single tool |
 | `TavilySearchTool(api_key=, max_results=, search_depth=, topic=, include_answer=, time_range=, include_domains=, …)` | `ag2.tools` | `ag2[tavily]` | `TAVILY_API_KEY` | single tool |
 | `PerplexitySearchToolkit(api_key=)` | `ag2.tools` | `ag2[perplexity]` | `PERPLEXITY_API_KEY` | `.search()`, `.answer(model="sonar", …)` |
-| `ExaToolkit(api_key=, num_results=, max_characters=)` | `ag2.extensions.tools.search` | `"exa-py>=2.12.1,<3"` | `EXA_API_KEY` | `.search()`, `.find_similar()`, `.get_contents()`, `.answer()` |
-| `FirecrawlToolkit(api_key=, limit=, scrape_results=, formats=, only_main_content=, max_characters=, api_url=)` | `ag2.extensions.tools.search` | `"firecrawl-py>=4.46,<5"` | `FIRECRAWL_API_KEY` | `.search()`, `.scrape()` |
-| `KeenableSearchToolkit(api_key=None, max_results=, site=, published_after=, snippet_max_length=1000)` | `ag2.extensions.tools.search` | none (httpx) | optional `KEENABLE_API_KEY` (higher limits) | `.search()`, `.fetch()` |
-| `SerplySearchToolkit(api_key=, num=, gl=, hl=, proxy_location=)` | `ag2.extensions.tools.search` | none (httpx) | `SERPLY_API_KEY` (pass explicitly) | `.web()`, `.news()`, `.scholar()` |
-| `TinyFishSearchToolkit(api_key=, location=, language=, format=)` | `ag2.extensions.tools.search` | `"tinyfish>=0.2.3"` | `TINYFISH_API_KEY` | `.search()`, `.fetch()` |
-| `GlasserToolkit(api_key=, limit=)` (paid per call) | `ag2.extensions.tools.search` | none (httpx) | pass `api_key` (not read from env) | `.web_search()`, `.company_profile()`, `.find_people()`, `.keyword_overview()`, `.social_search()`, `.stock_quote()` |
-| `XquikSearchToolkit(api_key=)` | `ag2.extensions.tools.search` | none | required | `.search()` — X/Twitter posts |
+| `ExaToolkit(api_key=, num_results=, max_characters=)` | `ag2_extension.tools.search` | `ag2-extension[exa]` | `EXA_API_KEY` | `.search()`, `.find_similar()`, `.get_contents()`, `.answer()` |
+| `FirecrawlToolkit(api_key=, limit=, scrape_results=, formats=, only_main_content=, max_characters=, api_url=)` | `ag2_extension.tools.search` | `ag2-extension[firecrawl]` | `FIRECRAWL_API_KEY` | `.search()`, `.scrape()` |
+| `KeenableSearchToolkit(api_key=None, max_results=, site=, published_after=, snippet_max_length=1000)` | `ag2_extension.tools.search` | `ag2-extension` | optional `KEENABLE_API_KEY` (higher limits) | `.search()`, `.fetch()` |
+| `SerplySearchToolkit(api_key=, num=, gl=, hl=, proxy_location=)` | `ag2_extension.tools.search` | `ag2-extension` | `SERPLY_API_KEY` (pass explicitly) | `.web()`, `.news()`, `.scholar()` |
+| `TinyFishSearchToolkit(api_key=, location=, language=, format=)` | `ag2_extension.tools.search` | `ag2-extension[tinyfish]` | `TINYFISH_API_KEY` | `.search()`, `.fetch()` |
+| `GlasserToolkit(api_key=, limit=)` (paid per call) | `ag2_extension.tools.search` | `ag2-extension` | pass `api_key` (not read from env) | `.web_search()`, `.company_profile()`, `.find_people()`, `.keyword_overview()`, `.social_search()`, `.stock_quote()` |
+| `XquikSearchToolkit(api_key=)` | `ag2_extension.tools.search` | `ag2-extension` | required | `.search()` — X/Twitter posts |
 
 Perplexity `.search()` uses its raw Search API. `.answer()` still sends synchronous Sonar-style requests, but Perplexity is migrating them to the Agent API. Test any Sonar-specific options and result fields you rely on (e.g. `search_mode="academic"` or `return_related_questions`); they may not carry over. See the [Perplexity migration guide](https://docs.perplexity.ai/docs/agent-api/migrate-from-sonar/how-to).
 

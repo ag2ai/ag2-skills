@@ -22,6 +22,7 @@ All exported from `ag2.live` (plus `LiveAgent`, `CascadeConfig`, `TTSObserver`, 
   - `AudioOutput(voice="alloy", format={"type": "audio/pcm", "rate": 24000}, speed=1.0)`; voices `alloy ash ballad coral echo sage shimmer verse marin cedar`.
   - `TextOutput()` — text only (`ModelMessageChunk` + `ModelResponse`), no audio.
   - `InputConfig(format=pcm 24 kHz, transcription=None, noise_reduction=None, turn_detection={"type": "semantic_vad", "create_response": True, "interrupt_response": True})`. For synthetic/headless audio use `{"type": "server_vad", "silence_duration_ms": 500}` — semantic VAD may never close a turn on digital silence.
+  - When the effective VAD settings allow interruption, user speech emits `AudioInterruptedEvent` to clear queued audio even after generation finishes. Custom players should flush their playback queue.
   - Models: `"gpt-realtime"`, `"gpt-realtime-mini"`, `"gpt-realtime-2"`, … (any string accepted).
 
 ### Gemini (`ag2.live.gemini`)
@@ -33,7 +34,7 @@ All exported from `ag2.live` (plus `LiveAgent`, `CascadeConfig`, `TTSObserver`, 
 - `AudioOutput(voice="Kore", language_code=None)`; voices `Aoede Charon Fenrir Kore Leda Orus Puck Zephyr`. `TextOutput()` is rejected by `gemini-3.8-live` (audio-only; read the text from the transcript).
 - `InputConfig(transcribe=False, transcription_languages=..., automatic_activity_detection=..., activity_handling=..., turn_coverage=...)`.
 - Audio is fixed: **16 kHz in**, 24 kHz out → `SoundDeviceRecorder(context=ctx, sample_rate=16000)`.
-- With `InputConfig(transcribe=True)` on AG2 1.3.3, user speech emits a `TranscriptionChunkEvent` per non-empty transcription fragment and a `TranscriptionCompletedEvent` with the full, trimmed utterance. Gemini 3.x Live (including `gemini-3.5-live-translate-preview`) completes each fragment immediately because each already represents a final utterance. Earlier models join fragments until `finished` (if sent), `generation_complete`, `interrupted`, or `turn_complete`. A fragment arriving after that boundary is collected with the next utterance.
+- With `InputConfig(transcribe=True)`, each non-empty fragment emits `TranscriptionChunkEvent`. Use `TranscriptionCompletedEvent` for whole utterances. `gemini-live-1`, `gemini-4-live` and `gemini-3.8-live` complete each transcript immediately. Live Translate joins fragments until the first empty input transcription during a pause. Gemini 2.x buffers fragments until `finished`, `generation_complete`, `interrupted` or `turn_complete`.
 
 ### ElevenLabs (`ag2.live.elevenlabs`) — key from `ELEVENLABS_API_KEY` or `client=AsyncElevenLabs(...)`; no `api_key=`
 

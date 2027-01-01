@@ -3,7 +3,7 @@ name: ag2-overview
 description: Map of AG2 (ag2 1.4) capabilities and which sibling skill to reach for. Load first when the user mentions building with AG2 (ag2) but the specific feature isn't yet clear — agents, model config, tools, MCP, delegation/subagents, memory and context assembly, middleware, observers, structured output, HITL approval, testing, evaluation, AG-UI, A2A, ACP, realtime voice, telemetry, or multi-agent networks. Also maps APIs that changed or were removed in 1.4 to their replacements.
 license: Apache-2.0
 metadata:
-  ag2_version: "1.4.4"
+  ag2_version: "1.4.5"
 ---
 
 # AG2 — capability map
@@ -33,7 +33,9 @@ Per-provider table (install + env var + config class) → `ag2-quickstart`.
 | `TaskConfig`, `Agent(tasks=...)`, `Agent.tasks`, injected `run_subtask` / `run_subtasks` | Explicit workers exposed through `worker.as_tool()`; update prompts to use the delegate tool name | `ag2-subagent-delegation` |
 | `agent.task(...)` | `Task(owner_id=..., spec=TaskSpec(...))` from `ag2.task`; use `ask(..., capability=...)` for a capability-tagged turn | `ag2-network-governance` |
 
-See the [tagged 1.4 migration guide](https://github.com/ag2ai/ag2/blob/v1.4.4/website/docs/user-guide/migrating_to_1_4.mdx) before reusing positional arguments from 1.3. Upgrading from 1.4.0? Check the [1.4.1 release notes](https://github.com/ag2ai/ag2/releases/tag/v1.4.1) for the Anthropic SDK and history changes. For JSONL replay and Redis history decoders, see `ag2-knowledge-and-memory`.
+In 1.4.5, `ag2.extensions` is deprecated for removal in 1.6.0. Install `ag2-extension` with the required extras and use `ag2_extension` for migrated backends and toolkits. Keep core tools in `ag2.tools`. See the [extension migration guide](https://github.com/ag2ai/ag2/blob/v1.4.5/website/docs/user-guide/extensions/extensions.mdx#migrate-existing-imports).
+
+See the [tagged 1.4 migration guide](https://github.com/ag2ai/ag2/blob/v1.4.5/website/docs/user-guide/migrating_to_1_4.mdx) before reusing positional arguments from 1.3. Upgrading from 1.4.0? Check the [1.4.1 release notes](https://github.com/ag2ai/ag2/releases/tag/v1.4.1) for the Anthropic SDK and history changes. For JSONL replay and Redis history decoders, see `ag2-knowledge-and-memory`.
 
 ## Pick the right skill
 
@@ -42,7 +44,7 @@ See the [tagged 1.4 migration guide](https://github.com/ag2ai/ag2/blob/v1.4.4/we
 | Build an `Agent`, pick a model, multi-turn | `ag2-quickstart` | `Agent`, `OpenAIResponsesConfig`, `AnthropicConfig`, `GeminiConfig`, `ask()` / `reply.ask()`, `reply.body` |
 | Custom Python tool, DI, shared state | `ag2-add-custom-tool` | `@tool`, `Inject`, `Depends`, `Variable`, `Scope`/`ScopedValue`, `reply.context.variables` |
 | Shipped tools; consume an MCP server | `ag2-use-builtin-tools` | `WebSearchTool`, `WebFetchTool`, `CodeExecutionTool`, `MCPServerTool`, `MCPToolkit`, `FilesystemToolkit`, search toolkits, `SkillsTool` |
-| Run shell commands / code | `ag2-shell-tool` | `SandboxShellTool` + `LocalEnvironment`/Docker, `ShellTool`, `AnthropicBashTool`, `SandboxCodeTool` |
+| Run shell commands, Python or Code Mode callbacks | `ag2-shell-tool` | `SandboxShellTool`, `ShellTool`, `AnthropicBashTool`, `SandboxCodeTool`, `CodeModeTool`, `MontyEnvironment` |
 | Typed Pydantic / dataclass output | `ag2-structured-output` | `response_schema=`, `reply.content()`, `PromptedSchema`, retries |
 | Images / audio / video / PDFs in | `ag2-multimodal-input` | `ImageInput`, `DocumentInput`, `BinaryInput`, `FilesAPI` |
 | Coordinator + worker agents, parallel fan-out | `ag2-subagent-delegation` | `Agent.as_tool()`, subagent tools, `TaskStarted`/`ChildEvent`, shared concurrency cap |

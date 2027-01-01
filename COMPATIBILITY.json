@@ -3,13 +3,13 @@
   "framework": "ag2",
   "scope": "ag2",
   "scope_note": "These skills document the AG2 API (the `ag2` namespace) ONLY. They do not cover AG2 Classic (the `autogen` namespace).",
-  "ag2_version": "1.4.4",
-  "ag2_commit": "958b34a92bead1d361d16d9c45ff41b5db75ad82",
+  "ag2_version": "1.4.5",
+  "ag2_commit": "881558772299722e6aee56da859c28598cea4ea3",
   "ag2_repo": "https://github.com/ag2ai/ag2",
-  "verified_against_tag": "v1.4.4",
+  "verified_against_tag": "v1.4.5",
   "verified_date": "2027-01-01",
   "python_version": "3.13.7",
-  "verification_method": "Compared v1.4.3...v1.4.4 via gh and checked release notes, tagged docs and tests. Ran selected tests exported from v1.4.4 outside the source tree against the installed ag2==1.4.4 wheel: 39 passed. Covered the relocated Monty extension including missing-dependency behavior, worker isolation, resource limits, mounts and cancellation. Validated the release tag, all 26 skill manifests and ZIPs, and git diff --check against the preceding version.",
-  "verification_notes": "macOS with pydantic-monty 1.7.0. No skips. Also executed the skill's SandboxCodeTool recipe with TestConfig and checked that the local worker returned 338350 for the sum of squares from 1 through 100.",
+  "verification_method": "Compared v1.4.4...v1.4.5 via gh and checked release notes, tagged docs and tests. Ran selected tests exported from v1.4.5 outside the source tree against the installed ag2==1.4.5 wheel: 541 passed. Covered Code Mode and nested execution, output schemas, MCP Apps, forms, tool names, configuration and approvals, live and replayed delegation failures, telemetry, OpenAI refusals and interruptions, Gemini Live transcripts and ACP usage. Validated the release tag, all 26 skill manifests and ZIPs, and git diff --check against the preceding version.",
+  "verification_notes": "macOS with ag2-extension 0.1.0, pydantic-monty 1.7.0, agent-client-protocol 1.2.0, mcp 2.4.1, google-genai 3.12.0 and openai 3.77.0. No skips. Ran the bundled ACP and MCP snippets, the SandboxCodeTool recipe and the new Code Mode example with TestConfig and local Monty. Checked extension exports and extra names against the installed package without connecting to external backends.",
   "not_run": "Full upstream suite, all skill recipes, live providers or remote services, physical audio devices, other Python versions and platforms."
 }

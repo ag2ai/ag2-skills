@@ -3,7 +3,7 @@ name: ag2-quickstart
 description: Build a minimal AG2 `Agent` end to end — pick a model provider config, set a prompt, call `agent.ask()`, read `reply.body`, then continue the conversation with `reply.ask()` (multi-turn). Use when the user is starting a new AG2 project, has no working `Agent` yet, needs the multi-turn chaining pattern, or asks which provider config to use. Covers `OpenAIResponsesConfig` (OpenAI default), `OpenAICompletionsConfig` (Chat Completions and OpenAI-compatible `base_url` endpoints such as vLLM / LM Studio), `AnthropicConfig`, `GeminiConfig`, `VertexAIConfig`, `BedrockConfig`, `MistralConfig`, `XAIConfig`, `ZAIConfig`, `OllamaConfig`, `DashScopeConfig`, `config.copy(...)`, per-ask `config=`, and env-var fallback for API keys. For tools see `ag2-add-custom-tool`; typed output `ag2-structured-output`; images/files `ag2-multimodal-input`; tests `ag2-testing`.
 license: Apache-2.0
 metadata:
-  ag2_version: "1.4.4"
+  ag2_version: "1.4.5"
 ---
 
 # Quickstart: build your first AG2 Agent
@@ -17,13 +17,15 @@ metadata:
 
 ## Prerequisites
 
+When upgrading an existing lockfile, allow `anyio>=4.1.0,<5` and `fast-depends[pydantic]>=3.1.0,<4` for AG2 core.
+
 > **Required step: install dependencies before finishing.** Install the provider extra (plus any feature extra the task needs, e.g. `ag-ui`, `tracing`):
 >
 > ```bash
 > pip install "ag2[openai]"   # swap in the provider/extra you used
 > ```
 >
-> If you cannot run commands, state the exact `pip install` command. For a multi-file project also add a `requirements.txt`, e.g. `ag2[openai]==1.4.4`.
+> If you cannot run commands, state the exact `pip install` command. For a multi-file project also add a `requirements.txt`, e.g. `ag2[openai]==1.4.5`.
 
 Without the matching extra a config raises `ImportError: ... Install with pip install "ag2[<provider>]"`.
 
@@ -95,7 +97,7 @@ config = OpenAICompletionsConfig(
 Provider gotchas:
 - **Anthropic:** `ag2[anthropic]` requires `anthropic>=2.17.0,<3`. Remove `temperature`, `top_p` and `top_k` (no longer accepted). Custom `http_client=` must be an `httpx2.AsyncClient`.
 - **OpenAI reasoning:** `OpenAIResponsesConfig(reasoning={"effort": "low"})` vs `OpenAICompletionsConfig(reasoning_effort="low")`. Responses uses `max_output_tokens` (not `max_tokens`). In 1.3.3, Completions reads both `reasoning_content` and `reasoning` in streamed and complete responses. When both are non-empty, it emits a `ModelReasoning` event only for `reasoning_content`.
-- **Gemini transport:** `ag2[gemini]` requires `google-genai>=3.2,<4`, which defaults the Developer API to `v1`. For an alias or preview served only on beta, use `GeminiConfig(model="gemini-flash-latest", api_version="v1beta")`. This also applies to the Gemini Files API. See [Gemini API version and HTTP client](https://github.com/ag2ai/ag2/blob/v1.4.4/website/docs/user-guide/model_configuration.mdx#gemini-api-version-and-http-client) for Vertex AI and custom HTTP clients.
+- **Gemini transport:** `ag2[gemini]` requires `google-genai>=3.11,<4`, which defaults the Developer API to `v1`. For an alias or preview served only on beta, use `GeminiConfig(model="gemini-flash-latest", api_version="v1beta")`. This also applies to the Gemini Files API. See [Gemini API version and HTTP client](https://github.com/ag2ai/ag2/blob/v1.4.5/website/docs/user-guide/model_configuration.mdx#gemini-api-version-and-http-client) for Vertex AI and custom HTTP clients.
 - **DashScope:** `ag2[dashscope]` requires `dashscope>=2.1.2,<3`. `reply.body` now includes all non-streaming text blocks. For provider event shapes, see `ag2-observers-and-alerts`.
 - **Mistral:** `ag2[mistral]` requires `mistralai>=3.9,<4`.
 - Reasoning models (`gpt-5*`, `o*`) reject `temperature`; use it on `gpt-4.1*` / Gemini.

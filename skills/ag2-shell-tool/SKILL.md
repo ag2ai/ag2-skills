@@ -1,9 +1,9 @@
 ---
 name: ag2-shell-tool
-description: Give an AG2 `Agent` the ability to run shell commands or code. Covers `SandboxShellTool` (client-side, any provider) with local, Docker, Daytona, Tenki, `E2BEnvironment` and `BoxdEnvironment` backends; command filtering and restricted mode (`allowed`, `blocked`, `ignore`, `readonly`); `AnthropicBashTool` (Anthropic's `bash_20250124`, executed locally by AG2); the provider-hosted `ShellTool` (OpenAI Responses only, needs `ContainerAutoEnvironment` / `ContainerReferenceEnvironment` + `NetworkPolicy`); and `SandboxCodeTool` (`run_code`) with `MontyEnvironment` for local Python without a shell. Use when the agent should execute commands, build/test code, or operate on a workspace. For provider-run code execution (`CodeExecutionTool`) and other built-in tools see `ag2-use-builtin-tools`; to gate commands behind human approval see `ag2-hitl`.
+description: Give an AG2 `Agent` the ability to run shell commands or code. Covers `SandboxShellTool` (client-side, any provider) with local, Docker, Daytona, Tenki, `E2BEnvironment` and `BoxdEnvironment` backends; command filtering and restricted mode (`allowed`, `blocked`, `ignore`, `readonly`); `AnthropicBashTool` (Anthropic's `bash_20250124`, executed locally by AG2); the provider-hosted `ShellTool` (OpenAI Responses only, needs `ContainerAutoEnvironment` / `ContainerReferenceEnvironment` + `NetworkPolicy`); and `SandboxCodeTool` (`run_code`) with `MontyEnvironment` for local Python without a shell. Use `CodeModeTool` (Code Mode) to call selected AG2 tools inside one Python program. Use when the agent should execute commands, build/test code, or operate on a workspace. For provider-run code execution (`CodeExecutionTool`) and other built-in tools see `ag2-use-builtin-tools`; to gate commands behind human approval see `ag2-hitl`.
 license: Apache-2.0
 metadata:
-  ag2_version: "1.4.4"
+  ag2_version: "1.4.5"
 ---
 
 # Shell tools
@@ -16,6 +16,7 @@ metadata:
 | Claude using the bash tool it was trained on, executed on your side | `AnthropicBashTool` (Anthropic only) |
 | Throwaway container hosted by OpenAI, no local access | `ShellTool(environment=ContainerAutoEnvironment())` (OpenAI Responses, gpt-5.2+) |
 | A `run_code(code, language)` tool instead of raw shell | `SandboxCodeTool(env)` |
+| Chain host tools and filter their results in Python | [`CodeModeTool(env, tools=[...])`](references/code-mode.md) |
 
 `SandboxShellTool`, `AnthropicBashTool` and `SandboxCodeTool` take an AG2 sandbox backend; `ShellTool` uses OpenAI's own container.
 
@@ -58,24 +59,24 @@ ro = SandboxShellTool(LocalEnvironment("/srv/project"), readonly=True)
 
 ## Python without a shell
 
-For short calculations, install `pip install "ag2==1.4.4" "pydantic-monty>=1.7.0,<2"`. This replaces the 1.4.3 extra. Import `MontyEnvironment` and `MontyMount` from `ag2.extensions.monty` instead of `ag2.tools`. Monty runs a subset of Python in local workers, without host packages or file access by default.
+Install `pip install "ag2==1.4.5" "ag2-extension[monty]"`. Import `MontyEnvironment` and `MontyMount` from `ag2_extension.monty`. The bundled 1.4.4 implementation lacks Code Mode callbacks. Monty runs a subset of Python in local workers, without host packages or file access by default.
 
 ```python
 from ag2 import Agent
-from ag2.extensions.monty import MontyEnvironment
 from ag2.tools import SandboxCodeTool
+from ag2_extension.monty import MontyEnvironment
 
 async with MontyEnvironment() as env:
     agent = Agent("analyst", config=config, tools=[SandboxCodeTool(env)])
     reply = await agent.ask("Use Python to sum the squares of integers from 1 through 100.")
 ```
 
-Workers are reused, but each call starts with fresh variables. Print results or end with an expression. Use `MontyMount` for explicit directory access. See the [interpreter defaults](references/shell_reference.md#custom-backends).
+Print results or end with an expression. Calls start fresh by default. For `SandboxCodeTool`, `MontyEnvironment(scope="turn")` shares Python variables and functions within one `ask()` only. Code Mode requires `scope="call"`. Use `MontyMount` for explicit directory access. See the [interpreter defaults](references/shell_reference.md#custom-backends).
 
 ## Isolated backends
 
 ```python
-from ag2.extensions.docker import DockerEnvironment     # pip install "docker>=6.0.0,<8"  (needs a Docker daemon)
+from ag2_extension.docker import DockerEnvironment     # pip install "ag2-extension[docker]" + Docker daemon
 from ag2.tools import SandboxCodeTool, SandboxShellTool
 
 async with DockerEnvironment(image="python:3.12-slim", network_mode="none") as env:
