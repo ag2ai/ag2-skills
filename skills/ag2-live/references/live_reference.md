@@ -27,7 +27,8 @@ All exported from `ag2.live` (plus `LiveAgent`, `CascadeConfig`, `TTSObserver`, 
 ### Gemini (`ag2.live.gemini`)
 
 `GeminiRealTimeConfig(model, *, output=AudioOutput(), input=InputConfig(), temperature=, max_output_tokens=, config=<raw LiveConnectConfigDict>, client=google.genai.Client(...))`.
-- Gemini Live uses the SDK client's API version; `GeminiConfig(api_version=...)` only configures generation and Files. On `google-genai` 3.x the Developer API defaults to `v1`. For a Live model that requires `v1beta`, pass `client=genai.Client(http_options=types.HttpOptions(api_version="v1beta"))` (`from google import genai; from google.genai import types`).
+- AG2 defaults its Gemini Developer Live client to `v1beta` unless `GOOGLE_GENAI_API_VERSION` or `config["http_options"]["api_version"]` overrides it. Vertex AI and supplied `client=` instances keep their SDK settings. `GeminiConfig(api_version=...)` controls generation and Files, not Live.
+- Tool calls run while the session continues receiving audio. Session exit cancels unfinished tools. An interrupted reply emits `AudioInterruptedEvent`; `SoundDevicePlayer` drops queued playback. Custom players should clear their queue on that event.
 - Models (Literal hints): `"gemini-3.8-live"`, `"gemini-3.8-live-extended-thinking"`; older ids like `"gemini-2.5-flash-native-audio-preview-12-2025"` still work as strings.
 - `AudioOutput(voice="Kore", language_code=None)`; voices `Aoede Charon Fenrir Kore Leda Orus Puck Zephyr`. `TextOutput()` is rejected by `gemini-3.8-live` (audio-only; read the text from the transcript).
 - `InputConfig(transcribe=False, transcription_languages=..., automatic_activity_detection=..., activity_handling=..., turn_coverage=...)`.

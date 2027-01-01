@@ -3,13 +3,13 @@
   "framework": "ag2",
   "scope": "ag2",
   "scope_note": "These skills document the AG2 API (the `ag2` namespace) ONLY. They do not cover AG2 Classic (the `autogen` namespace).",
-  "ag2_version": "1.4.1",
-  "ag2_commit": "0accb779538a66dc9ec1018e3c13b05bab2f8afc",
+  "ag2_version": "1.4.2",
+  "ag2_commit": "3f3679a66b530e68956c6ea51f4e78b00623d39d",
   "ag2_repo": "https://github.com/ag2ai/ag2",
-  "verified_against_tag": "v1.4.1",
-  "verified_date": "2026-12-07",
+  "verified_against_tag": "v1.4.2",
+  "verified_date": "2027-01-01",
   "python_version": "3.13.7",
-  "verification_method": "Compared v1.4.0...v1.4.1 through gh and checked the release notes, tagged source, docs, dependency constraints and tests. Ran 54 changed upstream test files from the exact tag, copied out of the AG2 source tree, and seven local checks against the installed ag2==1.4.1 wheel. All 341 loaded ag2 modules resolved to the wheel's site-packages. No provider credentials were supplied; Python network access was restricted to numeric loopback and Unix sockets for local fakes and an owned Redis instance. 919 passed: 912 tagged tests covering provider requests and replay (including stable Anthropic Files/Skills and signed thinking blocks), usage and token budgets, raw event decoding and resume, Redis storage/Pub/Sub and ACP/MCP sessions, invocation and protocol handling, and subtask alerts. The seven local checks covered quickstart SDK constraints and updated tag links, ACP and MCP in-process snippets, the Anthropic upload/ask/delete example with a mocked transport, the JSONL event-log example with typed resume, Redis decoder inheritance and raw archival, and the long-document chat asset with a scripted model. Local packaging checks passed: validate_versions.py --tag ag2-1.4.1, validate_zips.py (26 archives), Agent Skills frontmatter validation (26 skills), and git diff --check against the 1.4.0 base.",
-  "verification_notes": "Zero skips or failures in the final selection; one A2A SDK deprecation warning about legacy tracing. Earlier setup runs lacked test dependencies or blocked loopback used by local test fakes; the final run installed those dependencies and allowed numeric loopback only for IP networking. Tested on macOS with anthropic 2.18.0, dashscope 2.1.5, openai 3.65.0, aiobotocore 3.10.0, a2a-sdk 1.4.0, agent-client-protocol 1.1.0, mcp 2.3.0, redis 8.2.0 and local Redis server 8.8.0 (Unix socket only).",
-  "not_run": "Upstream tests outside the 54 changed test files, the full skill example set, full type checking, and other Python versions or platforms. No live provider calls, microphone or browser tests, third-party ACP subprocesses, or remote Redis or deployments (offline scope)."
+  "verification_method": "Compared v1.4.1...v1.4.2 via gh and checked release notes, tagged docs and tests. Ran selected tests exported from v1.4.2 outside the source tree against the installed ag2==1.4.2 wheel: 350 passed, 1 skipped. Covered Gemini Live playback and tool concurrency, knowledge mutations and cancellation, Bedrock reasoning replay, DashScope streaming, OpenAI image output, argument replay and mixed tool batches. Validated the release tag, all 26 skill manifests and ZIPs, and git diff --check against the preceding version.",
+  "verification_notes": "macOS, no provider credentials. Local test fakes and Redis only. The skipped disk-store case requires a Linux /dev/shm mount.",
+  "not_run": "Full upstream suite, all skill recipes, live providers or remote services, physical audio devices, other Python versions and platforms."
 }

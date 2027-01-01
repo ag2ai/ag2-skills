@@ -3,7 +3,7 @@ name: ag2-knowledge-and-memory
 description: "Persist agent memory across runs, shape per-turn LLM context, cap history in AG2. Covers `KnowledgePlugin` (`plugins=[KnowledgePlugin(store, expose_tool=, aggregate=, compact=, ...)]`), stores `MemoryKnowledgeStore`, `SqliteKnowledgeStore`, `DiskKnowledgeStore` (needs watchdog), `RedisKnowledgeStore` (ag2[redis]), `LockedKnowledgeStore`; assembly policies via `Middleware(AssemblerMiddleware, policies=[...])` (`WorkingMemoryPolicy`, `EpisodicMemoryPolicy`, `ConversationPolicy`, `SlidingWindowPolicy`, `TokenBudgetPolicy`, `AlertPolicy` + `HaltCheckMiddleware`); aggregation (`WorkingMemoryAggregate`, `ConversationSummaryAggregate`, `AggregateTrigger`); compaction (`TailWindowCompact`, `SummarizeCompact`, `CompactTrigger`); `EventLogWriter`; `AggregationCompleted`/`CompactionCompleted`/`*Failed` events. Use for remembering between conversations, long histories, or prompt assembly; migrates removed `knowledge=`/`assembly=`. See `ag2-middleware`, `ag2-observers-and-alerts`."
 license: Apache-2.0
 metadata:
-  ag2_version: "1.4.1"
+  ag2_version: "1.4.2"
 ---
 
 # Knowledge, memory, and context assembly
@@ -76,7 +76,7 @@ All methods are async: `read`, `write`, `list`, `delete`, `exists`, `append` (re
 
 ## `KnowledgePlugin(store, *, ...)` defaults
 
-- `expose_tool=True` — adds a `knowledge(action="read"|"write"|"list"|"delete", path, content)` tool.
+- `expose_tool=True` — adds a `knowledge(action="read"|"write"|"list"|"delete", path, content)` tool. It reserves `/log/` (including case variants) against mutations. Custom stores, even subclasses, are read-only through this tool unless the concrete class defines both `write_scoped` and `delete_scoped` and enforces `KnowledgeMutationScope` on the actual target. See [scoped writes and disk restrictions](https://github.com/ag2ai/ag2/blob/v1.4.2/website/docs/user-guide/advanced/knowledge_store.mdx).
 - `write_event_log=True` — dumps the stream to `/log/{stream_id}.jsonl` after each `ask()`.
 - `bootstrap=None` — seeds `/SKILL.md`, `/log/`, `/memory/`, `/artifacts/` on first use (`DefaultBootstrap(mention_tool=expose_tool)`); pass your own `StoreBootstrap` to change/disable.
 - `aggregate` + `aggregate_trigger`, `compact` + `compact_trigger` — give them **in pairs**: `compact` without a trigger, or an active trigger without `aggregate`, raises `ValueError` at construction; `aggregate` without a trigger (or `AggregateTrigger()` with nothing enabled) silently never fires. On turn end aggregation runs before compaction.
