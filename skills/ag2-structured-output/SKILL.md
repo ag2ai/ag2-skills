@@ -3,7 +3,7 @@ name: ag2-structured-output
 description: Get a typed Python value back from an AG2 `Agent` instead of free text. Pass `response_schema=` (a Pydantic model, dataclass, primitive, union, `ResponseSchema`, or `@response_schema` validator) and read the parsed result via `await reply.content()`. Use when the user wants validated structured output, classification, extraction, or scoring. Covers `ResponseSchema`, `@response_schema`, `PromptedSchema` (for providers without native structured output), `Annotated[str, Field(...)]` constraints, per-turn override, validation retries (`content(retries=)`), and primitive embedding. Works with `OpenAIResponsesConfig`, `AnthropicConfig`, `GeminiConfig` etc.; decision providers (`OpenAIDecisionsConfig`, `GeminiDecisionsConfig`, `TypeSafeConfig`) use one question per field of a flat schema. For basic agent setup see `ag2-quickstart`, for tools `ag2-add-custom-tool`.
 license: Apache-2.0
 metadata:
-  ag2_version: "1.4.4"
+  ag2_version: "1.4.5"
 ---
 
 # Structured output
@@ -175,6 +175,8 @@ With `OpenAIDecisionsConfig`, `GeminiDecisionsConfig` or `TypeSafeConfig`, a sca
 - Full reference: `website/docs/user-guide/structured_output.mdx` — covers every schema type, multi-param `@response_schema`, `Field` constraints, `PromptedSchema`, retries, embedding semantics.
 
 ## Common pitfalls
+
+- **OpenAI Structured Outputs refusal** — Responses and Chat Completions expose the refusal text in `reply.body`, including with streaming. `await reply.content()` can still raise `pydantic.ValidationError` against the requested schema. Handle that error rather than treating a nonempty reply as validated data.
 
 - **Reading `reply.body` when you wanted typed output** — `reply.body` is the raw text. `await reply.content()` does the parsing.
 - **Forgetting `await` on `content()`** — it's async; you'll get a coroutine, not the value.

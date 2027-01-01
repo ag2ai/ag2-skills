@@ -42,13 +42,17 @@ agent = Agent(
 )
 ```
 
+Inspect `schema.function.output_schema` for each function returned by `await toolkit.schemas(context)`. Discovery reads the server's `outputSchema` without executing the tool; a missing schema yields `None`.
+
+Calls use the configuration that advertised the tool. A rotated token takes effect at the next discovery. Changes to stdio environment or working directory, HTTP headers or credentials can require fresh approval even for the same tool name.
+
 ### `MCPServerConfig` (keyword-only)
 
 `server_url` (required), `authorization_token=None`, `headers=None`, `connection_timeout=30.0`, `max_sse_event_size=1_048_576` (`None` = no cap; raise for big tool results), `proxy=None`, `verify=True`, `protocol_mode="legacy"`, `server_label=""`, `description=None`, `allowed_tools=None`, `blocked_tools=None` (applied after `allowed_tools`), `tool_name_prefix=""`.
 
 ### `MCPStdioServerConfig` (keyword-only)
 
-`command` (required), `args=[]`, `env=None` (does **not** inherit your environment — the mcp SDK passes only a minimal safe set such as `HOME`/`PATH`/`USER`, so API keys are missing; pass `env=dict(os.environ)` or the specific keys), `cwd=None`, `encoding="utf-8"`, `protocol_mode="legacy"`, plus `server_label` / `description` / `allowed_tools` / `blocked_tools` / `tool_name_prefix`.
+`command` (required), `args=[]`, `env=None` (does **not** inherit your environment — the mcp SDK passes only a minimal safe set such as `HOME`/`PATH`/`USER`, so API keys are missing; pass only the specific keys needed), `cwd=None`, `encoding="utf-8"`, `protocol_mode="legacy"`, plus `server_label` / `description` / `allowed_tools` / `blocked_tools` / `tool_name_prefix`.
 
 Every field except `connection_timeout`, `max_sse_event_size`, `proxy`, `verify`, `encoding`, `protocol_mode` accepts `Variable("name")` — per-conversation tokens or tenant prefixes resolved from `context.variables` at discovery time:
 
@@ -88,7 +92,12 @@ agent = Agent(
 | `roots` | `()` | report directories to the server (deprecated in MCP) |
 | `max_rounds` | `10` | how often a server may come back before the call fails |
 
-Only single-property form elicitations are answerable (the human's text is sent verbatim for that property); URL-mode and multi-field forms are declined without asking. With `elicitation="ask"` but no `hitl_hook`, the call fails with "human input was requested but not provided".
+With `elicitation="ask"`, AG2 advertises forms only, not URL navigation. For `ag2.tools.MCPElicitationRequest`, show `event.server` and `event.content`, render `event.params.requested_schema`, and return `mcp.types.ElicitResult` from the hook:
+
+- `ElicitResult(action="accept", content=answers)` submits validated, typed fields. Use `content={}` for explicit approval of a form with no fields.
+- `ElicitResult(action="decline")` refuses; `ElicitResult(action="cancel")` dismisses. Neither sends data or automatically fails the tool. The server decides what happens next.
+
+The simple text hook above submits a single text field verbatim, **including** the words `no` and `cancel`. Text declines zero- or multi-field forms. Missing hooks and invalid submissions fail the call.
 
 ### `protocol_mode`
 

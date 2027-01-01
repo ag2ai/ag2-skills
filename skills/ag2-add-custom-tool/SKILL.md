@@ -1,9 +1,9 @@
 ---
 name: ag2-add-custom-tool
-description: Add a custom Python tool to an AG2 `Agent` using the `@tool` decorator. Use when the user wants to give an Agent a new capability backed by Python code (API calls, DB queries, computations, file ops) or needs tools to share state. Covers sync and async tools, `@tool(timeout=...)`, `validate_output=True`, parameter typing, Pydantic `Field` schema customisation, returning typed `Input` / `ToolResult` (text / data / images / binary), `final=True` early-exit, dependency injection via `Context` / `Inject` / `Variable` / `Depends`, and conversation variables (`ask(variables=...)`, reading results back from `reply.context.variables`, `ScopedValue` / `Scope` / `ScopeError` for subagents). For built-in tools see `ag2-use-builtin-tools`; delegation `ag2-subagent-delegation`; approval gates `ag2-hitl`; testing `ag2-testing`.
+description: Add a custom Python tool to an AG2 `Agent` using the `@tool` decorator. Use when the user wants to give an Agent a new capability backed by Python code (API calls, DB queries, computations, file ops) or needs tools to share state. Covers sync and async tools, `@tool(timeout=...)`, `validate_output=True`, `output_schema`, parameter typing, Pydantic `Field` schema customisation, returning typed `Input` / `ToolResult` (text / data / images / binary), `final=True` early-exit, dependency injection via `Context` / `Inject` / `Variable` / `Depends`, and conversation variables (`ask(variables=...)`, reading results back from `reply.context.variables`, `ScopedValue` / `Scope` / `ScopeError` for subagents). For built-in tools see `ag2-use-builtin-tools`; delegation `ag2-subagent-delegation`; approval gates `ag2-hitl`; testing `ag2-testing`.
 license: Apache-2.0
 metadata:
-  ag2_version: "1.4.4"
+  ag2_version: "1.4.5"
 ---
 
 # Add a custom Python tool
@@ -65,7 +65,9 @@ def set_temperature(
 
 For a generated schema, `def my_tool(label: str, **kwargs)` exposes `label` and sets `additionalProperties: true` rather than exposing a named `kwargs` field. An explicit `@tool(schema=...)` override is preserved. Prefer named parameters when the shape is known.
 
-## Return validation
+## Output schema and validation
+
+Inspect `my_tool.schema.function.output_schema` without executing the tool. A return annotation supplies the default JSON Schema. `@tool(output_schema={...})` overrides inference, `{}` allows any value, and `None` leaves it unspecified. This metadata describes results to consumers such as `CodeModeTool` (see `ag2-shell-tool`); it does not validate them.
 
 Use `@tool(validate_output=True)` or `@agent.tool(validate_output=True)` to convert the result to the annotated return type when possible (e.g. `"42"` → `42` for `-> int`). Incompatible values produce a `ToolErrorEvent`. By default AG2 trusts the return value. For negative tests, set `TestConfig(..., raise_tool_errors=False)` and inspect the result batch.
 

@@ -1,9 +1,9 @@
 ---
 name: ag2-evaluation
-description: Evaluate, test, and track an AG2 Agent offline. Build a Suite of tasks, run the agent with run_agent, and grade answers with prebuilt scorers (final_answer_matches, tool_called, no_tool_errors, token_budget) or a custom @scorer — including the agent_judge LLM judge. Read the RunResult scorecard (pass_rate, score_stats, value_counts, per-task TaskResult/Feedback, pass counts), set BudgetThresholds, gate it in CI with deterministic TestConfig cassettes, persist to store_dir and diff runs to catch regressions, and grade existing traces with evaluate_traces (on_missing_task, readable_spans_to_trace, spans_to_trace). Requires ag2[tracing]. Use when the user wants to evaluate, test, grade, or benchmark an agent, build a CI or regression gate, or score correctness, tool use, cost, or quality. To compare builds head-to-head or on a leaderboard, see ag2-eval-comparison.
+description: Evaluate, test, and track an AG2 Agent offline. Build a Suite of tasks, run the agent with run_agent, and grade answers with prebuilt scorers (final_answer_matches, tool_called, no_tool_errors, no_subagent_failures, token_budget) or a custom @scorer — including the agent_judge LLM judge. Read the RunResult scorecard (pass_rate, score_stats, value_counts, per-task TaskResult/Feedback, pass counts), set BudgetThresholds, gate it in CI with deterministic TestConfig cassettes, persist to store_dir and diff runs to catch regressions, and grade existing traces with evaluate_traces (on_missing_task, readable_spans_to_trace, spans_to_trace). Requires ag2[tracing]. Use when the user wants to evaluate, test, grade, or benchmark an agent, build a CI or regression gate, or score correctness, tool use, cost, or quality. To compare builds head-to-head or on a leaderboard, see ag2-eval-comparison.
 license: Apache-2.0
 metadata:
-  ag2_version: "1.4.4"
+  ag2_version: "1.4.5"
 ---
 
 # Evaluation — run, grade, and track an agent
@@ -81,7 +81,9 @@ A scorer asks ONE question. Its RETURN TYPE picks the aggregation:
 | `int` / `float` | mean / p50 / p95 | `result.score_stats(key)` |
 | `str` | value counts | `result.value_counts(key)` |
 
-Prebuilt (`ag2.eval.scorers`): `final_answer_matches(field=, matcher="contains"|"casefold"|"exact")`, `tool_called(name)`, `no_tool_errors()`, `token_budget(n)`, `failure_attribution(...)`, `agent_judge(...)`.
+Prebuilt (`ag2.eval.scorers`): `final_answer_matches(field=, matcher="contains"|"casefold"|"exact")`, `tool_called(name)`, `no_tool_errors()`, `no_subagent_failures()`, `token_budget(n)`, `failure_attribution(...)`, `agent_judge(...)`.
+
+For live or replayed traces, use `no_subagent_failures()` to flag failed direct delegations even if the parent recovered. `no_tool_errors()` checks recorded `ToolErrorEvent`s, including child observations. A rejected argument before worker startup is a tool error. `failure_attribution()` distinguishes `subagent_failure` from `tool_failure` and can return `none` after recovery; score answer correctness separately.
 
 Custom — decorate a function that declares what it needs by name (`outputs`, `trace`, `reference_outputs`, `inputs`, `task`):
 
