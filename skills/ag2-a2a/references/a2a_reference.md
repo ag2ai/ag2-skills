@@ -1,4 +1,4 @@
-# ag2.a2a reference (AG2 1.3.0, a2a-sdk >= 1.3)
+# ag2.a2a reference (a2a-sdk >= 1.4.1, < 2)
 
 ## `A2AServer(agent, **kw)`
 
