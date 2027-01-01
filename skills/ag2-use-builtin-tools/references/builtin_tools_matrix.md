@@ -91,7 +91,7 @@ For client-side MCP (any provider, stdio servers, credentials stay local) use `M
 
 ### `ImageGenerationTool` (OpenAI Responses only)
 
-`quality` (`low/medium/high/auto`), `size` (`1024x1024`, `1536x1024`, `auto`, …), `background` (`transparent/opaque/auto`), `output_format` (`png/jpeg/webp`), `output_compression` (0–100, jpeg/webp), `partial_images` (1–3). Images surface on `reply.files: list[BinaryResult]` (`.data` bytes, `.metadata["media_type"]`).
+`quality` (`low/medium/high/auto`), `size` (`1024x1024`, `1536x1024`, `auto`, …), `background` (`transparent/opaque/auto`), `output_format` (`png/jpeg/webp/gif/svg`), `output_compression` (0–100, jpeg/webp), `partial_images` (1–3). Read image bytes from `reply.files` (`BinaryResult.data`), the format from `.metadata["output_format"]`, and the MIME type from the tool result's `BinaryInput.media_type`. Unknown formats use `application/octet-stream`.
 
 ### `SkillsTool` (provider-hosted skills)
 

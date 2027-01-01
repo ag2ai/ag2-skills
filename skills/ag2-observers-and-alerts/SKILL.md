@@ -3,7 +3,7 @@ name: ag2-observers-and-alerts
 description: "Monitor an AG2 agent's stream — log events, detect repeated tool calls, track token spend (including sub-agents), build trigger-driven observers, route alerts to the model, and halt on FATAL alerts. Covers `@observer(...)` (stateless), `BaseObserver` (stateful, `process()`, `timeout=`), built-ins `TokenMonitor` and `LoopDetector`, `Watch` primitives (`EventWatch`, `CadenceWatch`, `DelayWatch`, `IntervalWatch`, `CronWatch`, `AllOf`, `AnyOf`, `Sequence`), `ObserverAlert` + `Severity` (INFO/WARNING/CRITICAL/FATAL), `AlertPolicy` wired via `Middleware(AssemblerMiddleware, policies=[...])` + `Middleware(HaltCheckMiddleware)`, `HaltEvent`, and escalating CRITICAL to a halt. Use for observability, runtime safety guards, budget alerts, batch/time-based reactive logic. Sub-agent event trees (`ChildEvent`): `ag2-subagent-delegation`; traces: `ag2-telemetry`; blocking a tool before it runs: `ag2-hitl` / `ag2-middleware`."
 license: Apache-2.0
 metadata:
-  ag2_version: "1.4.1"
+  ag2_version: "1.4.2"
 ---
 
 # Observers, watches, and alerts
@@ -36,7 +36,9 @@ agent = Agent("assistant", config=OpenAIResponsesConfig(model="gpt-4.1-mini"), o
 
 Also `@agent.observer(...)` and per-call `agent.ask(..., observers=[...])`. Conditions: a type, `A | B`, a tuple `(A, B)`, field filters (`ToolCallEvent.name == "search"`), negation `~A`. Callbacks support DI (`Context`, `Variable`, `Inject`, `Depends`); options `interrupt=True`, `sync_to_thread=False`, `timeout=5.0`. A root agent's observers also receive descendants' events (as `ChildEvent`, or `UsageEvent` / task lifecycle as themselves) — see `ag2-subagent-delegation`.
 
-## Provider response events in 1.4.1
+## Provider response events
+
+For DashScope streamed tool calls, wait for the assembled `ToolCallEvent`: fragments can interleave by index. For malformed JSON arguments, `call.replay_arguments()` preserves the raw string; `call.replay_arguments_dict()` falls back to `{}` for object-only providers. These are replay helpers, not execution defaults. Keep the corresponding tool error in history.
 
 DashScope emits `ModelMessageChunk` per text block in list-shaped non-streaming replies; Bedrock still emits one joined `ModelMessage` in non-streaming mode. Both preserve text boundaries for replay in `MultipartModelMessage` (from `ag2.events`). Read `ModelResponse.content` for joined text or `.message.parts` when the message is multipart and you need the original blocks. OpenAI Chat Completions streaming no longer places empty tool calls in the response when an index is skipped.
 

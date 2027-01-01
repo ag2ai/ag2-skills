@@ -28,7 +28,7 @@ Escape hatch: `server.server` is the low-level `mcp` `Server`.
 
 ## `SessionConfig` and `TransportConfig`
 
-`SessionConfig(max_sessions=1024, ttl=None, storage=None, decode_history=None)` — LRU cap on remembered **conversations** (a conversation with a turn in flight is never evicted), idle expiry seconds, `ag2` `Storage` for history (e.g. `ag2.streams.RedisStorage("redis://...")`), and an application [history decoder](https://github.com/ag2ai/ag2/blob/v1.4.1/website/docs/user-guide/advanced/stream.mdx#basic-usage) required with default JSON Redis storage. The name→history registry is per process even with shared storage: pin callers to one replica.
+`SessionConfig(max_sessions=1024, ttl=None, storage=None, decode_history=None)` — LRU cap on remembered **conversations** (a conversation with a turn in flight is never evicted), idle expiry seconds, `ag2` `Storage` for history (e.g. `ag2.streams.RedisStorage("redis://...")`), and an application [history decoder](https://github.com/ag2ai/ag2/blob/v1.4.2/website/docs/user-guide/advanced/stream.mdx#basic-usage) required with default JSON Redis storage. The name→history registry is per process even with shared storage: pin callers to one replica.
 
 `TransportConfig` (all keyword):
 
