@@ -1,9 +1,9 @@
 ---
 name: ag2-shell-tool
-description: Give an AG2 `Agent` the ability to run shell commands or code. Covers `SandboxShellTool` (client-side, any provider) with local, Docker, Daytona, Tenki, `E2BEnvironment` and `BoxdEnvironment` backends; command filtering and restricted mode (`allowed`, `blocked`, `ignore`, `readonly`); `AnthropicBashTool` (Anthropic's `bash_20250124`, executed locally by AG2); the provider-hosted `ShellTool` (OpenAI Responses only, needs `ContainerAutoEnvironment` / `ContainerReferenceEnvironment` + `NetworkPolicy`); and `SandboxCodeTool` (`run_code`). Use when the agent should execute commands, build/test code, or operate on a workspace. For provider-run code execution (`CodeExecutionTool`) and other built-in tools see `ag2-use-builtin-tools`; to gate commands behind human approval see `ag2-hitl`.
+description: Give an AG2 `Agent` the ability to run shell commands or code. Covers `SandboxShellTool` (client-side, any provider) with local, Docker, Daytona, Tenki, `E2BEnvironment` and `BoxdEnvironment` backends; command filtering and restricted mode (`allowed`, `blocked`, `ignore`, `readonly`); `AnthropicBashTool` (Anthropic's `bash_20250124`, executed locally by AG2); the provider-hosted `ShellTool` (OpenAI Responses only, needs `ContainerAutoEnvironment` / `ContainerReferenceEnvironment` + `NetworkPolicy`); and `SandboxCodeTool` (`run_code`) with `MontyEnvironment` for local Python without a shell. Use when the agent should execute commands, build/test code, or operate on a workspace. For provider-run code execution (`CodeExecutionTool`) and other built-in tools see `ag2-use-builtin-tools`; to gate commands behind human approval see `ag2-hitl`.
 license: Apache-2.0
 metadata:
-  ag2_version: "1.4.2"
+  ag2_version: "1.4.3"
 ---
 
 # Shell tools
@@ -55,6 +55,21 @@ ro = SandboxShellTool(LocalEnvironment("/srv/project"), readonly=True)
 
 - `readonly=True` allows only `cat head tail ls grep egrep fgrep wc du df diff stat which pwd echo printenv cut` — **no `git`, `find`, `file`** (they can write/exec). Need `git log`? Pass your own `allowed=[...]` (it replaces the read-only set).
 - `blocked=["rm"]` matches the program by basename (`/bin/rm` caught) — but can't stop `sh -c`, `env`, `xargs`. Not a security boundary; use `allowed` or a container backend.
+
+## Python without a shell
+
+For short calculations, install `pip install "ag2[monty]==1.4.3"`. Monty runs a subset of Python in local workers, without host packages or file access by default.
+
+```python
+from ag2 import Agent
+from ag2.tools import MontyEnvironment, SandboxCodeTool
+
+async with MontyEnvironment() as env:
+    agent = Agent("analyst", config=config, tools=[SandboxCodeTool(env)])
+    reply = await agent.ask("Use Python to sum the squares of integers from 1 through 100.")
+```
+
+Workers are reused, but each call starts with fresh variables. Print results or end with an expression. Use `MontyMount` for explicit directory access. See the [interpreter defaults](references/shell_reference.md#custom-backends).
 
 ## Isolated backends
 

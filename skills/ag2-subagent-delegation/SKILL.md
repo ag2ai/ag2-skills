@@ -3,7 +3,7 @@ name: ag2-subagent-delegation
 description: "Delegate work from one AG2 `Agent` to explicit worker agents exposed as tools via `Agent.as_tool()` / `subagent_tool()` (blocking), `background_agent_tool()` (fire-and-forget) or `dynamic_agent()` (LLM-composed workers). Covers parallel fan-out (several delegate calls in one model response), a shared concurrency cap via one function tool middleware, observing which worker ran (`TaskStarted`/`TaskCompleted` with `agent_name`/`path`, `@observer(ChildEvent)` + `event.source_event`), tree-wide usage via `reply.usage()`, scoped variables across workers (`Scope`, `ScopedValue`, `ScopeError`), and sub-task streams (`persistent_stream`, shared `Stream`, factories). Replaces the deprecated `TaskConfig` / `tasks=` / `run_subtask(s)` (removed in 1.4.0). For agents collaborating through a registry, channels and governance use `ag2-network-quickstart`; for event plumbing see `ag2-observers-and-alerts`."
 license: Apache-2.0
 metadata:
-  ag2_version: "1.4.2"
+  ag2_version: "1.4.3"
 ---
 
 # Subagent delegation
@@ -114,7 +114,7 @@ Shared names must be declared at the root (new shared names below the root raise
 
 ## Other delegate shapes
 
-- `background_agent_tool(agent, description=...)` (`ag2.tools.subagents`) — returns a task id immediately; the result arrives later as a follow-up turn; `ask()` still waits for it.
+- `background_agent_tool(agent, description=...)` (`ag2.tools.subagents`) — returns a task ID immediately. The parent can finish before delivery. Continue on the same stream (`reply.ask(...)`) to receive queued results, including a failure notice when the worker could not obtain required human input.
 - `dynamic_agent(available_tools=[...], config=...)` (`ag2.tools.dynamic`) — the LLM composes a worker per objective; spawned workers cannot spawn further.
 - Self-delegation: `agent.add_tool(agent.as_tool(description=..., name="sub_task"))` — can recurse; there is no built-in guard.
 

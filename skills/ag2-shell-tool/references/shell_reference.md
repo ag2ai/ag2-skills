@@ -71,7 +71,7 @@ Use isolated backends as `async with env:` to scope creation and cleanup; one en
 
 E2B and boxd reuse the same sandbox within one environment instance when the resolved settings match, even across conversations. Use a separate environment instance per tenant or trust boundary.
 
-## `SandboxCodeTool(environment, *, languages=("python", "bash"), runners=None, name="run_code", ...)`
+## `SandboxCodeTool(environment, *, languages=None, runners=None, name="run_code", ...)`
 
 `environment` is required (any backend above, or a `CodeEnvironment`). The default python runner calls `python -c`; on hosts/images with only `python3` (macOS Homebrew, Tenki) override it:
 
@@ -85,6 +85,8 @@ SandboxCodeTool(tenki_env.code_environment())   # Tenki ships the right runner
 
 ## Custom backends
 
-Implement `ag2.tools.sandbox.SandboxFactory` (`open(context)` async context manager yielding a `Sandbox`). If its working directory is not `/workspace`, also implement `ag2.tools.sandbox.WorkdirAware` (a `workdir: PurePosixPath` property) so `SandboxShellTool` tells the model the right directory before any sandbox opens.
+For code without commands, implement `ag2.tools.sandbox.InterpreterFactory` (Python only by default). For command factories the default is Python and Bash; only these accept `runners=`. A prebuilt `CodeEnvironment` supplies its own languages. If a factory supports both modes, commands win; wrap it in `InterpreterAdapter(env, timeout=5)` from `ag2.tools.sandbox` to select direct execution with a wall-clock deadline.
+
+For shell access, implement `ag2.tools.sandbox.SandboxFactory` (`open(context)` async context manager yielding a `Sandbox`). If its working directory is not `/workspace`, also implement `ag2.tools.sandbox.WorkdirAware` (a `workdir: PurePosixPath` property) so `SandboxShellTool` tells the model the right directory before any sandbox opens.
 
 Upstream: `website/docs/user-guide/tools/{local_shell,code_execution,builtin_tools}.mdx`, `website/docs/user-guide/extensions/{tenki,e2b,boxd}.mdx`.

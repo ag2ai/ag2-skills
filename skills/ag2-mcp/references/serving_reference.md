@@ -14,7 +14,7 @@ For runnable examples see `../scripts/test_snippets.py` and `../scripts/serve_an
 | `lifespan` | `None` | `mcp` server lifespan; state reachable via `request_context.lifespan_context` |
 | `sessions` | `True` | `True`, `SessionConfig(...)`, or `False` (stateless) |
 | `elicitation_policy` | `"ask"` | `"ask"` or `"decline"` for the served agent's own `ctx.input()` |
-| `client_model` | `False` | legacy: reason on the client's LLM via MCP sampling (deprecated by MCP) |
+| `client_model` | `False` | legacy: reason on the client's LLM via MCP sampling (deprecated by MCP); the client receives earlier assistant turns as well as user messages |
 | `resources` / `resource_templates` / `prompts` | `()` | capability advertised only when non-empty |
 | `tools` | `()` | `@mcp_tool` / `MCPFunctionTool` served next to `ask` |
 | `apps` | `()` | `MCPApp`s (document + bound tools) |
@@ -28,7 +28,7 @@ Escape hatch: `server.server` is the low-level `mcp` `Server`.
 
 ## `SessionConfig` and `TransportConfig`
 
-`SessionConfig(max_sessions=1024, ttl=None, storage=None, decode_history=None)` — LRU cap on remembered **conversations** (a conversation with a turn in flight is never evicted), idle expiry seconds, `ag2` `Storage` for history (e.g. `ag2.streams.RedisStorage("redis://...")`), and an application [history decoder](https://github.com/ag2ai/ag2/blob/v1.4.2/website/docs/user-guide/advanced/stream.mdx#basic-usage) required with default JSON Redis storage. The name→history registry is per process even with shared storage: pin callers to one replica.
+`SessionConfig(max_sessions=1024, ttl=None, storage=None, decode_history=None)` — LRU cap on remembered **conversations** (a conversation with a turn in flight is never evicted), idle expiry seconds, `ag2` `Storage` for history (e.g. `ag2.streams.RedisStorage("redis://...")`), and an application [history decoder](https://github.com/ag2ai/ag2/blob/v1.4.3/website/docs/user-guide/advanced/stream.mdx#basic-usage) required with default JSON Redis storage. The name→history registry is per process even with shared storage: pin callers to one replica.
 
 `TransportConfig` (all keyword):
 

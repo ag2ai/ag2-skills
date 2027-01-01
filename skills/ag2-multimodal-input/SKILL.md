@@ -3,7 +3,7 @@ name: ag2-multimodal-input
 description: Send images, audio, video, or documents into an AG2 `Agent` alongside text. Pass `ImageInput`, `AudioInput`, `VideoInput`, or `DocumentInput` as positional args to `agent.ask(...)`. Use when the user wants the agent to process non-text input — describe a photo, transcribe audio, summarise a PDF, analyse a video. Covers the per-provider support matrix (OpenAI Responses / Completions, Gemini, Anthropic, xAI, Mistral, Bedrock), the four ways to source data (URL / path / bytes / file_id), `vendor_metadata` on binary inputs for Gemini media-resolution / video clipping, OpenAI image detail and Anthropic prompt caching, Gemini YouTube URLs, and `FilesAPI` for upload lifecycle. For tools that return images see `ag2-add-custom-tool`; basic agent setup `ag2-quickstart`.
 license: Apache-2.0
 metadata:
-  ag2_version: "1.4.2"
+  ag2_version: "1.4.3"
 ---
 
 # Multimodal inputs
@@ -67,7 +67,7 @@ ImageInput(file_id="file-abc123")               # provider-uploaded
 | Image (URL) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
 | Image (binary) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Audio (URL) | – | – | ✓ | – | – | – | – |
-| Audio (binary) | ✓ | – | ✓ | – | – | – | – |
+| Audio (binary) | ✓ | ✓ | ✓ | – | – | – | – |
 | Video (URL) | – | – | ✓ | – | – | – | – |
 | Video (binary) | – | – | ✓ | – | – | – | ✓ |
 | Document (URL) | – | ✓ | ✓ | ✓ | ✓ | ✓ | – |
@@ -76,7 +76,7 @@ ImageInput(file_id="file-abc123")               # provider-uploaded
 
 "OpenAI Completions" = `OpenAICompletionsConfig`; "OpenAI Responses" = `OpenAIResponsesConfig`. PDF bytes and file ids were verified on both OpenAI configs, Gemini and Anthropic in 1.3.0 (the upstream table under-reports them). Bedrock accepts bytes only (download URLs yourself).
 
-Unsupported combinations raise `UnsupportedInputError` with a clear message.
+For OpenAI Responses (`OpenAIConfig`), choose an audio-capable model and pass `AudioInput(path="meeting.mp3")` or `AudioInput(data=wav_bytes, media_type="audio/wav")` to `ask()`. Only WAV and MP3 user inputs are supported, not audio URLs or audio in tool results.
 
 **Gemini has the broadest multimodal support.** If you don't know which provider to pick for a multimodal task, start there.
 
@@ -142,7 +142,7 @@ finally:
 
 ## Common pitfalls
 
-- **Unsupported provider/input combo** — raises `UnsupportedInputError` (e.g. audio on `OpenAIResponsesConfig`). Check the matrix; Gemini is broadest.
+- **Unsupported provider/input combo** — raises `UnsupportedInputError` (e.g. OGG on `OpenAIResponsesConfig`). Check the matrix; Gemini is broadest.
 - **`vendor_metadata=` on a factory** — `TypeError`; set keys on the returned binary input instead (see above).
 - **`files.upload(data=...)` without `filename=`** — `ValueError`.
 - **More than one source to a factory** — not an error; priority is `url` > `file_id` > `path` > `data`. Zero sources raises `ValueError`.
