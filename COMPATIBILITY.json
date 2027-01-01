@@ -3,13 +3,13 @@
   "framework": "ag2",
   "scope": "ag2",
   "scope_note": "These skills document the AG2 API (the `ag2` namespace) ONLY. They do not cover AG2 Classic (the `autogen` namespace).",
-  "ag2_version": "1.4.3",
-  "ag2_commit": "73f134c1aa35c97ff408f68acee83d982ff9dd1e",
+  "ag2_version": "1.4.4",
+  "ag2_commit": "958b34a92bead1d361d16d9c45ff41b5db75ad82",
   "ag2_repo": "https://github.com/ag2ai/ag2",
-  "verified_against_tag": "v1.4.3",
+  "verified_against_tag": "v1.4.4",
   "verified_date": "2027-01-01",
   "python_version": "3.13.7",
-  "verification_method": "Compared v1.4.2...v1.4.3 via gh and checked release notes, tagged docs and tests. Ran selected tests exported from v1.4.3 outside the source tree against the installed ag2==1.4.3 wheel: 165 passed, 5 warnings. Covered Monty workers and sandbox capabilities, tool output validation, background human-input failures, OpenAI Responses audio, AG-UI inputs, memory history, MCP sampling and A2A server plugins. Validated the release tag, all 26 skill manifests and ZIPs, and git diff --check against the preceding version.",
-  "verification_notes": "macOS, no provider credentials. Used pydantic-monty 1.7.0, openai 3.77.0, a2a-sdk 1.4.1 and mcp 2.3.0. No skips; deprecation warnings for legacy A2A tracing and MCP sampling.",
+  "verification_method": "Compared v1.4.3...v1.4.4 via gh and checked release notes, tagged docs and tests. Ran selected tests exported from v1.4.4 outside the source tree against the installed ag2==1.4.4 wheel: 39 passed. Covered the relocated Monty extension including missing-dependency behavior, worker isolation, resource limits, mounts and cancellation. Validated the release tag, all 26 skill manifests and ZIPs, and git diff --check against the preceding version.",
+  "verification_notes": "macOS with pydantic-monty 1.7.0. No skips. Also executed the skill's SandboxCodeTool recipe with TestConfig and checked that the local worker returned 338350 for the sum of squares from 1 through 100.",
   "not_run": "Full upstream suite, all skill recipes, live providers or remote services, physical audio devices, other Python versions and platforms."
 }
